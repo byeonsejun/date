@@ -7,6 +7,16 @@ import {
   type RestaurantRequest,
 } from '@/types/external-api';
 import { z } from 'zod';
+import {
+  GRID_STEP,
+  createTtlCache,
+  isInSeoulBounds,
+  isValidPhotoReference,
+  readJsonBody,
+  signPhotoReference,
+  snapToGrid,
+  verifyPhotoSignature,
+} from '@/server/upstream-guard';
 
 const GOOGLE_MAPS_SERVER_KEY = process.env.GOOGLE_MAPS_SERVER_KEY;
 
@@ -22,10 +32,18 @@ const PLACES_LANG_BY_APP_LANG: Record<RestaurantRequest['lang'], string> = {
   zh: 'zh-CN',
 };
 
+/** 앱이 실제로 쓰는 사진 폭. 다른 값은 받지 않아 캐시 키가 늘어나지 않게 한다. */
+const PHOTO_WIDTH = 250;
+
 const PhotoRequestSchema = z.object({
-  photoReference: z.string().min(1),
-  maxwidth: z.coerce.number().positive().default(250),
+  photoReference: z.string().refine(isValidPhotoReference),
+  maxwidth: z.coerce.number().refine((w) => w === PHOTO_WIDTH),
+  sig: z.string().nullable(),
 });
+
+/** 맛집 목록은 500m 칸·언어별로 1시간 동안 다시 쓴다. */
+const RESTAURANTS_TTL_MS = 60 * 60 * 1000;
+const restaurantsCache = createTtlCache<unknown>(1000, RESTAURANTS_TTL_MS);
 
 /**
  * 요청에서 origin(protocol + host)을 추출. 프록시 환경을 위해 x-forwarded-* 를 우선 사용하고,
@@ -65,11 +83,24 @@ async function fetchRestaurants(input: unknown, imgBaseUrl: string) {
     return NextResponse.json({ message: 'lat and lon are required' }, { status: 400 });
   }
   const { lat, lon, lang } = parseResult.data;
+  // 서울 밖은 추천할 맛집이 없다. 유료 Text Search 를 부르지 않고 빈 목록을 준다.
+  if (!isInSeoulBounds(lat, lon)) {
+    return NextResponse.json([]);
+  }
   const placesLang = PLACES_LANG_BY_APP_LANG[lang];
+  const gLat = snapToGrid(lat, GRID_STEP.restaurants);
+  const gLon = snapToGrid(lon, GRID_STEP.restaurants);
 
-  const restaurantData = await fetch(
-    `https://maps.googleapis.com/maps/api/place/textsearch/json?query=맛집&location=${lat},${lon}&radius=1000&language=${placesLang}&key=${GOOGLE_MAPS_SERVER_KEY}&types=restaurant`
-  ).then((res) => res.json());
+  const restaurantData = await restaurantsCache
+    .get(`${lang}:${gLat},${gLon}`, () =>
+      fetch(
+        `https://maps.googleapis.com/maps/api/place/textsearch/json?query=맛집&location=${gLat},${gLon}&radius=1000&language=${placesLang}&key=${GOOGLE_MAPS_SERVER_KEY}&types=restaurant`
+      ).then((res) => {
+        if (!res.ok) throw new Error(`places ${res.status}`);
+        return res.json();
+      })
+    )
+    .catch(() => null);
 
   const validated = GooglePlacesTextSearchResponseSchema.safeParse(restaurantData);
   if (!validated.success) {
@@ -89,7 +120,9 @@ async function fetchRestaurants(input: unknown, imgBaseUrl: string) {
     const parsed = GooglePlaceResultSchema.parse(item);
     // 이미지는 외부(Google) URL을 직접 노출하지 않고 항상 자체 프록시를 거친다.
     // imgBaseUrl 이 비어있으면 상대경로(웹 자체), origin 이면 절대 URL(외부/RN).
-    const imgSrc = `${imgBaseUrl}/api/restaurants?photoReference=${encodeURIComponent(photoReference)}&maxwidth=250`;
+    // sig 는 이 서버가 내려준 참조값이라는 표시다. 사진 프록시는 sig 가 맞을 때만 Google 을 부른다.
+    const sig = signPhotoReference(photoReference, GOOGLE_MAPS_SERVER_KEY);
+    const imgSrc = `${imgBaseUrl}/api/restaurants?photoReference=${encodeURIComponent(photoReference)}&maxwidth=${PHOTO_WIDTH}&sig=${sig}`;
     return [
       {
         placeId: parsed.place_id,
@@ -105,7 +138,9 @@ async function fetchRestaurants(input: unknown, imgBaseUrl: string) {
     ];
   });
 
-  return NextResponse.json(normalized);
+  return NextResponse.json(normalized, {
+    headers: { 'Cache-Control': `public, s-maxage=${RESTAURANTS_TTL_MS / 1000}` },
+  });
 }
 
 async function fetchPhoto(input: unknown) {
@@ -117,25 +152,26 @@ async function fetchPhoto(input: unknown) {
   if (!parseResult.success) {
     return NextResponse.json({ message: 'photoReference is required' }, { status: 400 });
   }
-  const { photoReference, maxwidth } = parseResult.data;
+  const { photoReference, sig } = parseResult.data;
+  if (!verifyPhotoSignature(photoReference, sig, GOOGLE_MAPS_SERVER_KEY)) {
+    return NextResponse.json({ message: 'Invalid photo signature' }, { status: 403 });
+  }
 
   const imageResponse = await fetch(
-    `https://maps.googleapis.com/maps/api/place/photo?photoreference=${photoReference}&maxwidth=${maxwidth}&key=${GOOGLE_MAPS_SERVER_KEY}`
+    `https://maps.googleapis.com/maps/api/place/photo?photoreference=${encodeURIComponent(photoReference)}&maxwidth=${PHOTO_WIDTH}&key=${GOOGLE_MAPS_SERVER_KEY}`
   );
 
-  if (!imageResponse.ok) {
-    return NextResponse.json(
-      { message: 'Failed to fetch place photo' },
-      { status: imageResponse.status }
-    );
+  const contentType = imageResponse.headers.get('content-type') ?? '';
+  if (!imageResponse.ok || !contentType.startsWith('image/')) {
+    return NextResponse.json({ message: 'Failed to fetch place photo' }, { status: 502 });
   }
 
   const imageBuffer = await imageResponse.arrayBuffer();
-  const contentType = imageResponse.headers.get('content-type') ?? 'image/jpeg';
 
   return new NextResponse(imageBuffer, {
     headers: {
       'Content-Type': contentType,
+      'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'public, max-age=86400, s-maxage=86400',
     },
   });
@@ -144,19 +180,21 @@ async function fetchPhoto(input: unknown) {
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const photoReference = searchParams.get('photoReference');
-  const maxwidth = searchParams.get('maxwidth') ?? '250';
+  const maxwidth = searchParams.get('maxwidth') ?? String(PHOTO_WIDTH);
+  const sig = searchParams.get('sig');
   const lat = searchParams.get('lat');
   const lon = searchParams.get('lon');
   const lang = searchParams.get('lang') ?? undefined;
 
   if (photoReference) {
-    return fetchPhoto({ photoReference, maxwidth });
+    return fetchPhoto({ photoReference, maxwidth, sig });
   }
 
   return fetchRestaurants({ lat, lon, lang }, getImageBaseUrl(req));
 }
 
 export async function POST(req: Request) {
-  const { lat, lon, lang } = await req.json();
-  return fetchRestaurants({ lat, lon, lang }, getImageBaseUrl(req));
+  const body = await readJsonBody(req);
+  if (!body) return NextResponse.json({ message: 'lat and lon are required' }, { status: 400 });
+  return fetchRestaurants({ lat: body.lat, lon: body.lon, lang: body.lang }, getImageBaseUrl(req));
 }

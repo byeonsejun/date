@@ -105,6 +105,7 @@ npm run dev
 - `.env.local`은 **Git에 커밋하지 마세요.** (이미 `.gitignore`에 포함되어 있어야 합니다.)
 - API 키·`mapId` 값은 **공개 저장소·스크린샷·이슈 본문**에 노출하지 마세요.
 - 서버 전용 키(`WEATHER_API_KEY`, `GOOGLE_MAPS_SERVER_KEY`)는 **도메인/IP 제한**을 적용하고, 클라이언트 키는 **HTTP referrer 제한**을 반드시 설정하세요.
+- `/api/*` 는 로그인 없이 열려 있어서, 서울 밖 좌표는 외부 호출 없이 끝내고 좌표를 격자 단위로 캐시하며 맛집 사진은 서버가 서명한 참조값만 받습니다([ADR 0007](docs/adr/0007-guard-paid-upstream-calls.md)). 지출의 최종 상한은 Google Cloud 할당량·예산 알림과 Vercel Firewall 요청 제한으로 함께 걸어 두세요.
 
 ### 📸 스크린샷 가이드
 
@@ -421,6 +422,7 @@ Turbopack 개발 서버의 Route Handler 컴파일 이슈(`ComponentMod.handler 
 - [ADR 0004: Why Marker Clustering Was Added Later](docs/adr/0004-why-no-clustering-initially-then-added.md)
 - [ADR 0005: Client-Side i18n — Korean Default and Korean-Only Metadata](docs/adr/0005-client-side-i18n-metadata-stays-korean.md)
 - [ADR 0006: Search Exposure With Korean-Only Metadata](docs/adr/0006-search-exposure-with-korean-metadata.md)
+- [ADR 0007: Guard Paid Upstream Calls in the BFF](docs/adr/0007-guard-paid-upstream-calls.md)
 
 ---
 
