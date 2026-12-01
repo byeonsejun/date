@@ -7,6 +7,13 @@ import {
   type WeatherForecastResponse,
   type WeatherLang,
 } from '@/types/external-api';
+import {
+  GRID_STEP,
+  createTtlCache,
+  isInSeoulBounds,
+  readJsonBody,
+  snapToGrid,
+} from '@/server/upstream-guard';
 
 const WEATHER_API_KEY = process.env.WEATHER_API_KEY ?? process.env.NEXT_PUBLIC_WEATHER_API_KEY;
 
@@ -22,6 +29,16 @@ const OPENWEATHER_LANG_BY_APP_LANG: Record<WeatherLang, string> = {
   zh: 'zh_cn',
 };
 
+/** 날씨는 1km 칸·언어별로 묶는다. 현재 날씨는 10분, 예보는 30분 동안 다시 쓴다. */
+const TTL_MS = { weather: 10 * 60 * 1000, forecast: 30 * 60 * 1000 } as const;
+const weatherCache = createTtlCache<unknown>(1000, TTL_MS.weather);
+const forecastCache = createTtlCache<unknown>(1000, TTL_MS.forecast);
+
+/** CDN 에도 같은 시간만큼 둔다(GET 에만 적용된다). */
+function cacheHeaders(type: 'weather' | 'forecast') {
+  return { 'Cache-Control': `public, s-maxage=${TTL_MS[type] / 1000}` };
+}
+
 async function fetchWeather(input: unknown) {
   if (!WEATHER_API_KEY) {
     return NextResponse.json({ message: 'Missing WEATHER_API_KEY' }, { status: 500 });
@@ -32,11 +49,24 @@ async function fetchWeather(input: unknown) {
     return NextResponse.json({ message: 'type, lat, lon are required' }, { status: 400 });
   }
   const { type, lat, lon, lang } = parseResult.data;
+  if (!isInSeoulBounds(lat, lon)) {
+    return NextResponse.json({ message: 'Only Seoul is supported' }, { status: 400 });
+  }
   const openWeatherLang = OPENWEATHER_LANG_BY_APP_LANG[lang];
+  const gLat = snapToGrid(lat, GRID_STEP.weather);
+  const gLon = snapToGrid(lon, GRID_STEP.weather);
 
-  const data = await fetch(
-    `https://api.openweathermap.org/data/2.5/${type}?lat=${lat}&lon=${lon}&appid=${WEATHER_API_KEY}&lang=${openWeatherLang}&units=metric`
-  ).then((res) => res.json());
+  const cache = type === 'weather' ? weatherCache : forecastCache;
+  const data = await cache
+    .get(`${lang}:${gLat},${gLon}`, () =>
+      fetch(
+        `https://api.openweathermap.org/data/2.5/${type}?lat=${gLat}&lon=${gLon}&appid=${WEATHER_API_KEY}&lang=${openWeatherLang}&units=metric`
+      ).then((res) => {
+        if (!res.ok) throw new Error(`openweather ${res.status}`);
+        return res.json();
+      })
+    )
+    .catch(() => null);
 
   if (type === 'weather') {
     const validated = WeatherCurrentResponseSchema.safeParse(data);
@@ -50,7 +80,7 @@ async function fetchWeather(input: unknown) {
       ...validated.data,
       date: new Date(),
     };
-    return NextResponse.json(response);
+    return NextResponse.json(response, { headers: cacheHeaders('weather') });
   }
 
   const validated = WeatherForecastResponseSchema.safeParse(data);
@@ -61,7 +91,7 @@ async function fetchWeather(input: unknown) {
     ...validated.data,
     date: new Date(),
   };
-  return NextResponse.json(response);
+  return NextResponse.json(response, { headers: cacheHeaders('forecast') });
 }
 
 export async function GET(req: Request) {
@@ -75,6 +105,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const { type, lat, lon, lang } = await req.json();
-  return fetchWeather({ type, lat, lon, lang });
+  const body = await readJsonBody(req);
+  if (!body) return NextResponse.json({ message: 'type, lat, lon are required' }, { status: 400 });
+  return fetchWeather({ type: body.type, lat: body.lat, lon: body.lon, lang: body.lang });
 }
