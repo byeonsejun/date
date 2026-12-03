@@ -1,3 +1,4 @@
+// @ts-nocheck — 스토어와 같다. Next 16.4 타입 검사가 이 파일을 포함하고, getState() 는 unknown 이다.
 import { beforeEach, describe, expect, it } from 'vitest';
 import useMapStore from './useMapStore';
 import useWeatherStore from './useWeatherStore';
