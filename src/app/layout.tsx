@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { ReactNode } from 'react';
 import { Jua, Noto_Sans_JP, Noto_Sans_SC } from 'next/font/google';
 import './common.css';
 import Header from '@/components/Header';
@@ -45,7 +45,7 @@ const notoSansSc = Noto_Sans_SC({
 
 export const metadata = buildRootMetadata(isPreviewDeployment());
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="ko"

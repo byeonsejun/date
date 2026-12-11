@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { findStorageItem } from '@/utils/util';
 import useLocationStore from '@/stores/useLocationStore';
 import useRecommendStore from '@/stores/useRecommendStore';
 import useMapStore from '@/stores/useMapStore';
+import type { NormalizedRestaurant } from '@/types/external-api';
 import Image from 'next/image';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IoRestaurantOutline } from 'react-icons/io5';
 import { PuffLoader } from 'react-spinners';
@@ -36,27 +36,16 @@ export default function RecommendFood() {
   );
 
   const [loading, setLoading] = useState(false); // api 호출 로딩
-  const [currentLocationFlag, setCurrentLocationFlag] = useState(undefined);
+  const [currentLocationFlag, setCurrentLocationFlag] = useState<string | undefined>(undefined);
   const recommendInitSkippedRef = useRef(false);
 
   const getRecommendRestaurants = useCallback(
-    async (lo, allIf, myIf) => {
+    async ({ lat, lon }: { lat: number; lon: number }) => {
       setLoading(true);
-      let currentGeo;
-      if (lo === '현재 위치') {
-        currentGeo = {
-          location: '현재 위치',
-          lat: myIf.point.lat,
-          lon: myIf.point.lng,
-        };
-      } else {
-        [currentGeo] = allIf.filter((data) => data.location === lo);
-      }
-
-      const getRestaurantsApi = await fetch(
-        `/api/restaurants?lat=${currentGeo.lat}&lon=${currentGeo.lon}&lang=${language}`
+      const restaurants: NormalizedRestaurant[] = await fetch(
+        `/api/restaurants?lat=${lat}&lon=${lon}&lang=${language}`
       ).then((res) => res.json());
-      setRecommendData(getRestaurantsApi);
+      setRecommendData(restaurants);
       setLoading(false);
     },
     [setRecommendData, language]
@@ -74,7 +63,12 @@ export default function RecommendFood() {
     // 언어를 키에 포함 — 구가 같아도 언어만 토글하면 재요청되게(RN 캐시 키 language 포함과 동일 취지)
     const requestKey = `${language}:${location}`;
     if (currentLocationFlag === requestKey) return;
-    getRecommendRestaurants(location, allDistrictInfo, myGeoInfo);
+    const center =
+      location === '현재 위치'
+        ? myGeoInfo && { lat: myGeoInfo.point.lat, lon: myGeoInfo.point.lng }
+        : allDistrictInfo.find((district) => district.location === location);
+    if (!center) return;
+    getRecommendRestaurants(center);
     setCurrentLocationFlag(requestKey);
   }, [
     myGeoInfo,

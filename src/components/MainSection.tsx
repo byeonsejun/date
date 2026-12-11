@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React from 'react';
 import Aside from './Aside';
 import Map from './Map';

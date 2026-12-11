@@ -1,14 +1,30 @@
-// @ts-nocheck
 import { create } from 'zustand';
+import type { Place, PlaceCategory } from '@/types/place';
 
-const useMapStore = create((set) => ({
+/** 마커는 위도로 구분한다. */
+type MarkerId = number | null | undefined;
+
+type MapState = {
+  showPoint: Place[] | undefined;
+  setShowPoint: (places: Place[]) => void;
+
+  overMarker: MarkerId;
+  selectedMarker: MarkerId;
+  setSelectedMarker: (marker: MarkerId) => void;
+  handleMarker: (type: 'in' | 'out' | 'click', lat?: number) => void;
+
+  selectedType: PlaceCategory;
+  setSelectedType: (type: PlaceCategory) => void;
+  onClickRecommendMaker: (lat: number) => void;
+};
+
+const useMapStore = create<MapState>()((set) => ({
   showPoint: undefined,
-  setShowPoint: (array) => set({ showPoint: array }),
+  setShowPoint: (places) => set({ showPoint: places }),
 
   overMarker: undefined,
-  setOverMarker: (string) => set({ overMarker: string }),
   selectedMarker: undefined,
-  setSelectedMarker: (string) => set({ selectedMarker: string }),
+  setSelectedMarker: (marker) => set({ selectedMarker: marker }),
   handleMarker: (type, lat) => {
     switch (type) {
       case 'in':
@@ -20,16 +36,12 @@ const useMapStore = create((set) => ({
       case 'click':
         set({ selectedMarker: lat });
         break;
-      default:
-        break;
     }
   },
 
   selectedType: '전체',
-  setSelectedType: (string) => set({ selectedType: string }),
-  onClickRecommendMaker: (lat) => {
-    set({ selectedMarker: lat, selectedType: '전체' });
-  },
+  setSelectedType: (type) => set({ selectedType: type }),
+  onClickRecommendMaker: (lat) => set({ selectedMarker: lat, selectedType: '전체' }),
 }));
 
 export default useMapStore;

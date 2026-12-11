@@ -1,36 +1,28 @@
-// @ts-nocheck
-export default function BaseSelect({ disabled, selected, onChange, id, label, ...props }) {
-  const selectHandler = (event) => {
-    const { options } = event.target;
-    const selectedIndex = options.selectedIndex;
+import type { ReactNode } from 'react';
 
-    if (props.name) {
-      onChange(options[selectedIndex].value, props.name);
-    } else {
-      onChange(options[selectedIndex].value, event);
-    }
-  };
-  const selectEl = (
-    <select
-      id={id}
-      disabled={disabled}
-      value={selected}
-      onChange={selectHandler}
-      className="w-full rounded-lg grow p-2 border-2 border-dashed border-[#ededed] outline-none"
-      aria-label={label || undefined}
-    >
-      {props.children}
-    </select>
+type BaseSelectProps = {
+  id: string;
+  label: string;
+  selected: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+};
+
+export default function BaseSelect({ id, label, selected, onChange, children }: BaseSelectProps) {
+  return (
+    <div className="w-full">
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={selected}
+        onChange={(event) => onChange(event.target.value)}
+        className="w-full rounded-lg grow p-2 border-2 border-dashed border-[#ededed] outline-none"
+        aria-label={label}
+      >
+        {children}
+      </select>
+    </div>
   );
-  if (label && id) {
-    return (
-      <div className="w-full">
-        <label htmlFor={id} className="sr-only">
-          {label}
-        </label>
-        {selectEl}
-      </div>
-    );
-  }
-  return selectEl;
 }

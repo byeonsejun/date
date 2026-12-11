@@ -1,9 +1,8 @@
-// @ts-nocheck
 'use client';
 
 import { fromUnixTimeToG, getCurrentTime, getInteger } from '@/utils/util';
 import Image from 'next/image';
-import format from 'date-fns/format';
+import { format } from 'date-fns';
 import useWeather from '@/hooks/useWeather';
 import PuffLoader from 'react-spinners/PuffLoader';
 import { useTranslation } from 'react-i18next';
@@ -19,15 +18,7 @@ const day3 = [
   { titleKey: 'weather.threeDaysLater', value: 3 },
 ];
 
-const translatorToKor = (lang) => {
-  switch (lang) {
-    case '온흐림':
-      lang = '흐림';
-    default:
-      break;
-  }
-  return lang;
-};
+const translatorToKor = (description: string) => (description === '온흐림' ? '흐림' : description);
 
 export default function Weather() {
   const { t, i18n } = useTranslation();
@@ -159,7 +150,7 @@ export default function Weather() {
                       </div>
                     )}
                     {forecastWeather &&
-                      forecastWeather.map((item, idx) => {
+                      forecastWeather.map((item) => {
                         const nowDate = fromUnixTimeToG(item.dt);
                         const date = new Date(nowDate);
                         let formattedDate = format(date, 'ha');

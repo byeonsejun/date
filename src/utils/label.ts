@@ -1,5 +1,5 @@
-// @ts-nocheck
 import i18n from '@/i18n/config';
+import type { District, Place } from '@/types/place';
 
 /**
  * 값 겸용 문자열(카테고리·구 이름·POI 제목)의 표시 라벨 변환.
@@ -13,7 +13,7 @@ import i18n from '@/i18n/config';
  */
 
 /** 지도 카테고리 표시 라벨 ("전체"/"공원"/"문화공간"/"두드림길"). */
-export const getCategoryLabel = (category, language) => {
+export const getCategoryLabel = (category: string, language: string): string => {
   const t = i18n.getFixedT(language);
   switch (category) {
     case '전체':
@@ -34,7 +34,7 @@ export const getCategoryLabel = (category, language) => {
  * 영어 모드에서만 `location_en`으로 치환하고, 값이 없으면 한국어로 폴백한다.
  * (내부 저장값 `district.location`은 그대로 유지)
  */
-export const getDistrictLabel = (district, language) => {
+export const getDistrictLabel = (district: District | undefined, language: string): string => {
   // 일본어는 location_ja -> location_en -> location(ko) 순으로 폴백한다.
   // (일본어 사용자에게는 한국어 원문보다 영어 표기가 유용. docs/i18n-cjk-naming.md §6)
   if (language === 'ja')
@@ -51,7 +51,10 @@ export const getDistrictLabel = (district, language) => {
  * 영어 모드에서만 `titleEn`으로 치환하고, 값이 없으면 한국어 title로 폴백한다.
  * (내부 저장값 `title`은 그대로 유지)
  */
-export const getPoiDisplayTitle = (poi, language) => {
+export const getPoiDisplayTitle = (
+  poi: Pick<Place, 'title' | 'titleEn' | 'titleJa' | 'titleZh'> | undefined,
+  language: string
+): string => {
   // 일본어는 titleJa -> titleEn -> title(ko) 순으로 폴백한다. (docs/i18n-cjk-naming.md §6)
   if (language === 'ja') return poi?.titleJa ?? poi?.titleEn ?? poi?.title ?? '';
   // 중국어는 titleZh -> titleEn -> title(ko) 순으로 폴백한다. (docs/i18n-cjk-naming.md §7-6)

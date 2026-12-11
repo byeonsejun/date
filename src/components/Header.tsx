@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { getAllLocationInfo } from '@/service/location';
 import AccessTime from './AccessTime';
 import AppTitle from './AppTitle';

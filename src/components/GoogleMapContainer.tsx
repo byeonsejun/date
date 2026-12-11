@@ -1,13 +1,21 @@
-// @ts-nocheck
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+} from 'react';
 import {
   GoogleMap,
   InfoWindow,
   MarkerClustererF,
   MarkerF,
   useJsApiLoader,
+  type Libraries,
 } from '@react-google-maps/api';
 import useLocationStore from '@/stores/useLocationStore';
 import useMapStore from '@/stores/useMapStore';
@@ -25,11 +33,22 @@ import ModalPortal from './ui/ModalPortal';
 import TextInfoModal from './ui/TextInfoModal';
 import { useTranslation } from 'react-i18next';
 import { getPoiDisplayTitle } from '@/utils/label';
+import type { NormalizedRestaurant } from '@/types/external-api';
+import type { FacilityPlace, LatLng, Place, TrailPlace } from '@/types/place';
+import type { GeoInfo } from '@/utils/geo';
 
-const lib = ['places'];
+type Clusterer = Parameters<ComponentProps<typeof MarkerClustererF>['children']>[0];
+type MapStore = ReturnType<typeof useMapStore.getState>;
+
+type HoverInfo = { position: LatLng; title: string };
+type SelectedInfo =
+  | { type: 'showPoint'; position: LatLng; data: Place }
+  | { type: 'recommend'; position: LatLng; data: NormalizedRestaurant };
+
+const lib: Libraries = ['places'];
 const DEFAULT_CENTER = { lat: 37.560825, lng: 126.995069 };
 const TILT_ENABLE_ZOOM = 16;
-const sanitizeHtml = (html) => DOMPurify.sanitize(html);
+const sanitizeHtml = (html: string) => DOMPurify.sanitize(html);
 const QRCode = dynamic(() => import('qrcode.react').then((module) => module.default), {
   ssr: false,
 });
@@ -53,16 +72,16 @@ const mapOptionsBase = {
 };
 
 function getHoverInfo(
-  overMarker,
-  myGeoInfo,
-  showPoint,
-  recommendData,
-  expansion,
-  language,
-  currentLocationLabel
-) {
+  overMarker: MapStore['overMarker'],
+  myGeoInfo: GeoInfo | undefined,
+  showPoint: Place[] | undefined,
+  recommendData: NormalizedRestaurant[] | undefined,
+  expansion: boolean,
+  language: string,
+  currentLocationLabel: string
+): HoverInfo | null {
   if (overMarker == null) return null;
-  if (myGeoInfo && myGeoInfo.point && myGeoInfo.point.lat === overMarker) {
+  if (myGeoInfo?.point.lat === overMarker) {
     // 표시만 변환 — 위치 판별은 좌표 비교이지 title이 아니다
     return {
       position: { lat: myGeoInfo.point.lat, lng: myGeoInfo.point.lng },
@@ -70,10 +89,10 @@ function getHoverInfo(
     };
   }
   if (showPoint && Array.isArray(showPoint)) {
-    const found = showPoint.find((d) => Number(d.lat) === Number(overMarker));
+    const found = showPoint.find((d) => d.lat === overMarker);
     if (found)
       return {
-        position: { lat: Number(found.lat), lng: Number(found.lng) },
+        position: { lat: found.lat, lng: found.lng },
         title: getPoiDisplayTitle(found, language),
       };
   }
@@ -84,13 +103,18 @@ function getHoverInfo(
   return null;
 }
 
-function getSelectedInfo(selectedMarker, showPoint, recommendData, expansion) {
+function getSelectedInfo(
+  selectedMarker: MapStore['selectedMarker'],
+  showPoint: Place[] | undefined,
+  recommendData: NormalizedRestaurant[] | undefined,
+  expansion: boolean
+): SelectedInfo | null {
   if (selectedMarker == null) return null;
   if (showPoint && Array.isArray(showPoint)) {
-    const found = showPoint.find((d) => Number(d.lat) === Number(selectedMarker));
+    const found = showPoint.find((d) => d.lat === selectedMarker);
     if (found)
       return {
-        position: { lat: Number(found.lat), lng: Number(found.lng) },
+        position: { lat: found.lat, lng: found.lng },
         type: 'showPoint',
         data: found,
       };
@@ -107,10 +131,17 @@ function getSelectedInfo(selectedMarker, showPoint, recommendData, expansion) {
   return null;
 }
 
-const SelectedDetailContent = React.memo(function SelectedDetailContent({
+const NO_FACILITY: Partial<FacilityPlace> = {};
+const NO_COURSE: Partial<TrailPlace> = {};
+
+const SelectedDetailContent = memo(function SelectedDetailContent({
   selectedInfo,
   showContentImg,
   onImageLoad,
+}: {
+  selectedInfo: SelectedInfo | null;
+  showContentImg: string | null;
+  onImageLoad: (src: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   if (!selectedInfo) return null;
@@ -154,22 +185,13 @@ const SelectedDetailContent = React.memo(function SelectedDetailContent({
       </div>
     );
   }
-  const {
-    img,
-    phone,
-    contentType,
-    courseName,
-    distance,
-    level,
-    leadTime,
-    detailCourse,
-    address,
-    inCharge,
-    desc,
-    url,
-  } = selectedInfo.data;
+  const place = selectedInfo.data;
+  const { contentType, desc } = place;
+  const { img, phone, address, inCharge, url } = place.type === '두드림길' ? NO_FACILITY : place;
+  const { courseName, distance, level, leadTime, detailCourse } =
+    place.type === '두드림길' ? place : NO_COURSE;
   // 표시만 변환 — 데이터 원본 title(KO)은 그대로 유지
-  const displayTitle = getPoiDisplayTitle(selectedInfo.data, i18n.language);
+  const displayTitle = getPoiDisplayTitle(place, i18n.language);
   return (
     <div
       id="select_pop"
@@ -255,10 +277,14 @@ const SelectedDetailContent = React.memo(function SelectedDetailContent({
   );
 });
 
-const CurrentLocationMarker = React.memo(function CurrentLocationMarker({
+const CurrentLocationMarker = memo(function CurrentLocationMarker({
   myGeoInfo,
   handleMarker,
   currentLocationLabel,
+}: {
+  myGeoInfo: GeoInfo | undefined;
+  handleMarker: MapStore['handleMarker'];
+  currentLocationLabel: string;
 }) {
   if (!myGeoInfo) return null;
   return (
@@ -280,11 +306,16 @@ const CurrentLocationMarker = React.memo(function CurrentLocationMarker({
   );
 });
 
-const ShowPointMarkers = React.memo(function ShowPointMarkers({
+const ShowPointMarkers = memo(function ShowPointMarkers({
   showPoint,
   handleMarker,
   clusterer,
   language,
+}: {
+  showPoint: Place[] | undefined;
+  handleMarker: MapStore['handleMarker'];
+  clusterer: Clusterer;
+  language: string;
 }) {
   if (!showPoint) return null;
   return showPoint.map((data, idx) => {
@@ -293,7 +324,7 @@ const ShowPointMarkers = React.memo(function ShowPointMarkers({
       <MarkerF
         key={`${lat}-${idx}`}
         clusterer={clusterer}
-        position={{ lat: Number(lat), lng: Number(lng) }}
+        position={{ lat, lng }}
         title={getPoiDisplayTitle(data, language)}
         onMouseOver={() => handleMarker('in', lat)}
         onMouseOut={() => handleMarker('out')}
@@ -312,11 +343,16 @@ const ShowPointMarkers = React.memo(function ShowPointMarkers({
   });
 });
 
-const RecommendMarkers = React.memo(function RecommendMarkers({
+const RecommendMarkers = memo(function RecommendMarkers({
   expansion,
   recommendData,
   handleMarker,
   clusterer,
+}: {
+  expansion: boolean;
+  recommendData: NormalizedRestaurant[] | undefined;
+  handleMarker: MapStore['handleMarker'];
+  clusterer: Clusterer;
 }) {
   if (!expansion || !recommendData) return null;
   return recommendData.map((item) => {
@@ -349,7 +385,7 @@ export default function GoogleMapContainer() {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   const currentLocationLabel = t('map.currentLocationTitle');
-  const mapRef = useRef(null);
+  const mapRef = useRef<google.maps.Map | null>(null);
   const { location, allDistrictInfo, myGeoInfo } = useLocationStore(
     useShallow((state) => ({
       location: state.location,
@@ -374,7 +410,7 @@ export default function GoogleMapContainer() {
   );
   const [openModal, setOpenModal] = useState(true);
   const [isDesktop, setIsDesktop] = useState(false);
-  const [showContentImg, setShowContentImg] = useState(null);
+  const [showContentImg, setShowContentImg] = useState<string | null>(null);
   const [mapTilt, setMapTilt] = useState(45);
 
   const hoverInfo = useMemo(
@@ -396,7 +432,7 @@ export default function GoogleMapContainer() {
   );
 
   const { isLoaded } = useJsApiLoader({
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? '',
     libraries: lib,
     version: MAPS_VERSION,
     language: 'ko',
@@ -436,59 +472,32 @@ export default function GoogleMapContainer() {
   };
 
   const handleCenterPosition = useCallback(
-    (lo) => {
+    (lo: string) => {
       const map = mapRef.current;
       if (!map) return;
-      if (lo === '현재 위치' && !myGeoInfo?.point) return;
-      let lat;
-      let lon;
-      if (lo !== '현재 위치') {
-        const [filterGeo] = allDistrictInfo.filter((data) => data.location === lo);
-        if (!filterGeo) {
-          lat = DEFAULT_CENTER.lat;
-          lon = DEFAULT_CENTER.lng;
-        } else {
-          lat = filterGeo.lat;
-          lon = filterGeo.lon;
-        }
-      } else {
-        lat = myGeoInfo.point.lat;
-        lon = myGeoInfo.point.lng;
-      }
+      if (lo === '현재 위치' && !myGeoInfo) return;
+      const district = allDistrictInfo.find((data) => data.location === lo);
+      const center =
+        lo === '현재 위치' && myGeoInfo
+          ? myGeoInfo.point
+          : district
+            ? { lat: district.lat, lng: district.lon }
+            : DEFAULT_CENTER;
       setSelectedMarker(null);
       map.setZoom(15);
       const nextTilt = isDesktop ? 45 : 0;
       map.setTilt(nextTilt);
       setMapTilt(nextTilt);
-      map.panTo({ lat: lat, lng: lon });
+      map.panTo(center);
     },
     [allDistrictInfo, isDesktop, myGeoInfo, setSelectedMarker]
   );
-
-  const getCenterPosition = () => {
-    if (findStorageItem('locationAgree') && !myGeoInfo) return;
-    if (location === '현재 위치' && !myGeoInfo?.point) return;
-    if (location === '현재 위치') {
-      return myGeoInfo?.point ?? DEFAULT_CENTER;
-    } else {
-      return findLocation();
-    }
-  };
-  const initialCenterRef = useRef(getCenterPosition() ?? DEFAULT_CENTER);
-
-  function findLocation() {
-    const [filterGeo] = allDistrictInfo.filter((data) => data.location === location);
-    if (!filterGeo) return DEFAULT_CENTER;
-    const lat = filterGeo.lat;
-    const lng = filterGeo.lon;
-    return { lat, lng };
-  }
 
   useEffect(() => {
     if (!mapRef.current) return;
     if (allDistrictInfo.length === 0) return;
     if (findStorageItem('locationAgree') && !myGeoInfo) return;
-    if (location === '현재 위치' && !myGeoInfo?.point) return;
+    if (location === '현재 위치' && !myGeoInfo) return;
     handleCenterPosition(location);
   }, [location, myGeoInfo, allDistrictInfo, handleCenterPosition]);
 
@@ -529,7 +538,7 @@ export default function GoogleMapContainer() {
         heading={0}
         tilt={mapTilt}
         zoom={16.5}
-        defaultCenter={initialCenterRef.current}
+        center={DEFAULT_CENTER}
         mapContainerClassName="map-container"
         options={mapOptions}
         onLoad={(map) => {

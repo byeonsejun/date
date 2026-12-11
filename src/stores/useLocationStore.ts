@@ -1,25 +1,32 @@
-// @ts-nocheck
 import { create } from 'zustand';
+import type { District, LocationInfo, PlaceSources } from '@/types/place';
+import type { GeoInfo } from '@/utils/geo';
 
-const useLocationStore = create((set) => ({
+type LocationState = PlaceSources & {
+  /** 선택한 구의 한국어 이름, 또는 '현재 위치' */
+  location: string;
+  setLocation: (location: string) => void;
+
+  allDistrictInfo: District[];
+  setLocationInfo: (info: LocationInfo) => void;
+
+  myGeoInfo: GeoInfo | undefined;
+  setMyGeoInfo: (info: GeoInfo) => void;
+};
+
+const useLocationStore = create<LocationState>()((set) => ({
   location: '중구',
-  setLocation: (string) => set({ location: string }),
+  setLocation: (location) => set({ location }),
 
   allDistrictInfo: [],
   culturalSpaceInfo: [],
   dodreamgilInfo: [],
   parkInfo: [],
-  setLocationInfo: (allLocationInfo) =>
-    set(() => ({
-      allDistrictInfo: allLocationInfo.localInfoData,
-      culturalSpaceInfo: allLocationInfo.culturalSpaceInfo,
-      dodreamgilInfo: allLocationInfo.dodreamgilInfo,
-      parkInfo: allLocationInfo.parkInfo,
-    })),
-  setAllDistrictInfo: (object) => set({ allDistrictInfo: object }),
+  setLocationInfo: ({ localInfoData, culturalSpaceInfo, dodreamgilInfo, parkInfo }) =>
+    set({ allDistrictInfo: localInfoData, culturalSpaceInfo, dodreamgilInfo, parkInfo }),
 
   myGeoInfo: undefined,
-  setMyGeoInfo: (object) => set({ myGeoInfo: object }),
+  setMyGeoInfo: (info) => set({ myGeoInfo: info }),
 }));
 
 export default useLocationStore;

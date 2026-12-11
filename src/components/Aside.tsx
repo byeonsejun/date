@@ -1,4 +1,3 @@
-// @ts-nocheck
 import RecommendPlace from './RecommendPlace';
 import SelectFilter from './SelectFilter';
 import Weather from './Weather';
