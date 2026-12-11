@@ -4,7 +4,7 @@ import React from 'react';
 import dynamic from 'next/dynamic';
 import MapSkeleton from './MapSkeleton';
 
-const GoogleMapContainer = dynamic(() => import('./GoogleMapContainer'), {
+const GoogleMapContainer = dynamic(() => import('./map/GoogleMapContainer'), {
   ssr: false,
   loading: () => <MapSkeleton />,
 });

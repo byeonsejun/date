@@ -1,7 +1,7 @@
 /**
  * 지도 · 추천이 함께 쓰는 장소 타입.
  * 서울시 원본 세 종류는 필드 이름도 좌표 형식도 서로 달라서(문화공간은 X_COORD 가 위도인 문자열,
- * 두드림길은 숫자), 화면은 원본을 직접 보지 않고 utils/place.ts 가 바꾼 Place 만 본다.
+ * 두드림길은 숫자), 화면은 원본을 직접 보지 않고 service/place.ts 가 바꾼 Place 만 본다.
  */
 
 export const PLACE_TYPES = ['문화공간', '공원', '두드림길'] as const;
@@ -12,6 +12,8 @@ export type PlaceCategory = '전체' | PlaceType;
 export type LatLng = { lat: number; lng: number };
 
 type PlaceBase = LatLng & {
+  /** 종류 · 이름 · 좌표로 만든 고유 값. 마커와 추천이 이 값으로 장소를 가리킨다. */
+  id: string;
   title: string;
   titleEn?: string;
   titleJa?: string;
@@ -103,11 +105,9 @@ export type PlaceSources = {
 export type District = {
   /** 한국어 구 이름. 상태 · 필터의 비교 키다. */
   location: string;
-  location_en?: string;
+  location_en: string;
   location_ja?: string;
   location_zh?: string;
   lat: number;
   lon: number;
 };
-
-export type LocationInfo = PlaceSources & { localInfoData: District[] };

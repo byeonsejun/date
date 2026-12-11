@@ -1,47 +1,44 @@
 import { create } from 'zustand';
-import type { Place, PlaceCategory } from '@/types/place';
+import type { PlaceCategory } from '@/types/place';
 
-/** 마커는 위도로 구분한다. */
-type MarkerId = number | null | undefined;
+/** 장소 id(Place.id) · 지점 id(Spot.id) · 식당 id(restaurantMarkerId) 중 하나 */
+type MarkerId = string | null;
 
 type MapState = {
-  showPoint: Place[] | undefined;
-  setShowPoint: (places: Place[]) => void;
-
   overMarker: MarkerId;
   selectedMarker: MarkerId;
   setSelectedMarker: (marker: MarkerId) => void;
-  handleMarker: (type: 'in' | 'out' | 'click', lat?: number) => void;
+  handleMarker: (type: 'in' | 'out' | 'click', id?: string) => void;
 
   selectedType: PlaceCategory;
   setSelectedType: (type: PlaceCategory) => void;
-  onClickRecommendMaker: (lat: number) => void;
+  onClickRecommendMaker: (id: string) => void;
 };
 
-const useMapStore = create<MapState>()((set) => ({
-  showPoint: undefined,
-  setShowPoint: (places) => set({ showPoint: places }),
+export const CURRENT_LOCATION_MARKER = 'me';
+export const restaurantMarkerId = (placeId: string) => `restaurant:${placeId}`;
 
-  overMarker: undefined,
-  selectedMarker: undefined,
+const useMapStore = create<MapState>()((set) => ({
+  overMarker: null,
+  selectedMarker: null,
   setSelectedMarker: (marker) => set({ selectedMarker: marker }),
-  handleMarker: (type, lat) => {
+  handleMarker: (type, id) => {
     switch (type) {
       case 'in':
-        set({ overMarker: lat });
+        set({ overMarker: id ?? null });
         break;
       case 'out':
         set({ overMarker: null });
         break;
       case 'click':
-        set({ selectedMarker: lat });
+        set({ selectedMarker: id ?? null });
         break;
     }
   },
 
   selectedType: '전체',
   setSelectedType: (type) => set({ selectedType: type }),
-  onClickRecommendMaker: (lat) => set({ selectedMarker: lat, selectedType: '전체' }),
+  onClickRecommendMaker: (id) => set({ selectedMarker: id, selectedType: '전체' }),
 }));
 
 export default useMapStore;

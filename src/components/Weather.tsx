@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import useWeather from '@/hooks/useWeather';
 import PuffLoader from 'react-spinners/PuffLoader';
 import { useTranslation } from 'react-i18next';
+import { findDistrict } from '@/constants/districts';
 import { getDistrictLabel } from '@/utils/label';
 
 const date = new Date();
@@ -22,13 +23,12 @@ const translatorToKor = (description: string) => (description === '온흐림' ? 
 
 export default function Weather() {
   const { t, i18n } = useTranslation();
-  const { showWeather, selectWeather, setSelectWeather, location, allDistrictInfo, loading } =
-    useWeather();
+  const { showWeather, selectWeather, setSelectWeather, location, loading } = useWeather();
   const todayWeather = showWeather.today;
   const forecastWeather = showWeather.forecast;
 
   // 표시 시점에만 구 이름 변환 — location(로직용 KO 원본값)은 그대로 유지 (RN WeatherPanel 동일)
-  const district = allDistrictInfo?.find((item) => item.location === location);
+  const district = findDistrict(location);
   const locationLabel = district ? getDistrictLabel(district, i18n.language) : location;
 
   return (

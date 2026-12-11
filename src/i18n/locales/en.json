@@ -9,7 +9,8 @@
     "noInfo": "No info",
     "openNow": "Open now",
     "closed": "Closed",
-    "closeNotification": "Close notification"
+    "closeNotification": "Close notification",
+    "retry": "Try again"
   },
   "location": {
     "consentMessage": "Seoul, With You recommends personalized weather and date spots based on your current location! 📍\n(This service is currently limited to Seoul.)",
@@ -43,7 +44,8 @@
     "recommendTab": "Recommended",
     "popularTab": "Popular",
     "recommendDesc": "Today's recommended date spots.",
-    "popularDesc": "Date spots many people visited today."
+    "popularDesc": "Date spots many people visited today.",
+    "placesError": "Couldn't load places."
   },
   "map": {
     "closePanel": "Close panel",
@@ -77,7 +79,9 @@
       "park": "Parks",
       "culturalSpace": "Cultural Spaces",
       "dodreamgil": "Dodreamgil Trails"
-    }
+    },
+    "sameSpotHover": "{{title}} and {{count}} more",
+    "sameSpotTitle": "{{count}} places at this spot"
   },
   "restaurant": {
     "noImage": "No image"

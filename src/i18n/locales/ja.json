@@ -9,7 +9,8 @@
     "noInfo": "情報なし",
     "openNow": "営業中",
     "closed": "営業終了",
-    "closeNotification": "通知を閉じる"
+    "closeNotification": "通知を閉じる",
+    "retry": "再試行"
   },
   "location": {
     "consentMessage": "「ソウル、きみと一緒に」は、現在地を中心にあなたに合った天気とデートスポットをご提案します！📍\n（本サービスはソウル地域限定でご利用いただけます。）",
@@ -43,7 +44,8 @@
     "recommendTab": "おすすめ",
     "popularTab": "人気",
     "recommendDesc": "今日のおすすめデートスポットです。",
-    "popularDesc": "今日多くの人が訪れたデートスポットです。"
+    "popularDesc": "今日多くの人が訪れたデートスポットです。",
+    "placesError": "スポットを読み込めませんでした。"
   },
   "map": {
     "closePanel": "パネルを閉じる",
@@ -77,7 +79,9 @@
       "park": "公園",
       "culturalSpace": "文化空間",
       "dodreamgil": "トゥドゥリムキル"
-    }
+    },
+    "sameSpotHover": "{{title}} 他{{count}}件",
+    "sameSpotTitle": "この場所のスポット {{count}}件"
   },
   "restaurant": {
     "noImage": "画像なし"

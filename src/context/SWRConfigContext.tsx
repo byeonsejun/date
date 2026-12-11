@@ -1,16 +1,14 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { SWRConfig } from 'swr';
 
-export default function SWRConfigContext({ children }: { children: import('react').ReactNode }) {
-  return (
-    <SWRConfig
-      value={{
-        fetcher: (url) => fetch(url).then((res) => res.json()),
-        revalidateOnFocus: false,
-      }}
-    >
-      {children}
-    </SWRConfig>
-  );
+async function fetchJson(url: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} ${res.status}`);
+  return res.json();
+}
+
+export default function SWRConfigContext({ children }: { children: ReactNode }) {
+  return <SWRConfig value={{ fetcher: fetchJson, revalidateOnFocus: false }}>{children}</SWRConfig>;
 }

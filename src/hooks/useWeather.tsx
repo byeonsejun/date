@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getForecastWeather, getRealTimeWeather, getUserGeoInfo } from '@/service/weather';
+import { findDistrict } from '@/constants/districts';
 import useLocationStore from '@/stores/useLocationStore';
 import useWeatherStore from '@/stores/useWeatherStore';
 import useUiStore from '@/stores/useUiStore';
@@ -10,9 +11,8 @@ import type { WeatherBundle } from '@/types/weather';
 export default function useWeather() {
   const { i18n } = useTranslation();
   const language = i18n.language; // 언어 토글 시 아래 fetch 콜백 identity가 바뀌어 재요청됨
-  const { allDistrictInfo, location, setLocation, myGeoInfo, setMyGeoInfo } = useLocationStore(
+  const { location, setLocation, myGeoInfo, setMyGeoInfo } = useLocationStore(
     useShallow((state) => ({
-      allDistrictInfo: state.allDistrictInfo,
       location: state.location,
       setLocation: state.setLocation,
       myGeoInfo: state.myGeoInfo,
@@ -68,7 +68,7 @@ export default function useWeather() {
     async (lo: string) => {
       setLoading(true);
       try {
-        const [getLocationInfo] = allDistrictInfo.filter((item) => item.location === lo);
+        const getLocationInfo = findDistrict(lo);
         if (!getLocationInfo) return;
         const todayWeather = await getRealTimeWeather(
           getLocationInfo.lat,
@@ -87,16 +87,15 @@ export default function useWeather() {
         setLoading(false);
       }
     },
-    [allDistrictInfo, showCurrentWeather, language]
+    [showCurrentWeather, language]
   );
 
   // 초기 로드: 선택된 구(기본 중구) 날씨만 표시, 위치 권한 요청하지 않음
   useEffect(() => {
-    if (allDistrictInfo.length === 0) return;
     if (firstFlagRef.current === 1) return;
     firstFlagRef.current = 1;
     getSelectLocation(location);
-  }, [allDistrictInfo, getSelectLocation, location]);
+  }, [getSelectLocation, location]);
 
   // 지역 변경 시: '현재 위치' (재)선택 시 항상 새로 측정
   useEffect(() => {
@@ -161,7 +160,6 @@ export default function useWeather() {
     selectWeather,
     setSelectWeather,
     location,
-    allDistrictInfo,
     loading,
   };
 }

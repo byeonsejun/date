@@ -1,3 +1,4 @@
+import { DEFAULT_DISTRICT } from '@/constants/districts';
 import i18n from '@/i18n/config';
 import type {
   GoogleGeocodeResponse,
@@ -61,8 +62,6 @@ export const getForecastWeather = async (
     };
   });
 };
-
-const DEFAULT_DISTRICT = '중구';
 
 export const getUserGeoInfo = (
   getRealTimeLocation: (coords: GeolocationCoordinates) => void,
