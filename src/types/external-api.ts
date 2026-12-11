@@ -28,6 +28,8 @@ export const RestaurantRequestSchema = LatLonRequestSchema.extend({
 });
 
 const WeatherMetaSchema = z.object({
+  /** 날씨 번호. 아이콘으로는 구분되지 않는 강한 비를 알아보는 데 쓴다. */
+  id: z.number().optional(),
   description: z.string(),
   icon: z.string(),
 });

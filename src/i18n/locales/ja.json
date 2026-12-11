@@ -40,12 +40,35 @@
     "locationNeeded": "位置情報が必要",
     "loadingPlaces": "おすすめデータを読み込み中です。",
     "todayPlacesTitle": "今日のおすすめデートスポット",
-    "tabSelectLabel": "おすすめ/人気を選択",
-    "recommendTab": "おすすめ",
-    "popularTab": "人気",
-    "recommendDesc": "今日のおすすめデートスポットです。",
-    "popularDesc": "今日多くの人が訪れたデートスポットです。",
-    "placesError": "スポットを読み込めませんでした。"
+    "placesError": "スポットを読み込めませんでした。",
+    "dayDesc": "{{day}}の天気に合わせたデートスポットです。",
+    "more": "他のおすすめを見る",
+    "courseVia": "{{place}}を通る散策コース",
+    "hours": "{{value}}時間",
+    "minutes": "{{value}}分",
+    "reason": {
+      "distance": "現在地から近い場所です",
+      "info": "紹介が詳しい場所です",
+      "indoor": {
+        "storm": "風雨が強いので屋内へ",
+        "rain": "雨の予報なので屋内へ",
+        "snow": "雪の予報なので屋内へ",
+        "extremeHeat": "猛暑なので屋内へ",
+        "freezing": "一日中氷点下なので屋内へ",
+        "hot": "暑いので屋内へ",
+        "cold": "肌寒いので屋内へ",
+        "clear": "天気に関係なく楽しめる屋内です",
+        "cloudy": "天気に関係なく楽しめる屋内です"
+      },
+      "park": {
+        "clear": "晴れているので公園がおすすめです",
+        "cloudy": "雨の予報がなく公園もおすすめです"
+      },
+      "walk": {
+        "clear": "晴れているので散策にぴったりです",
+        "cloudy": "雨の予報がなく散策におすすめです"
+      }
+    }
   },
   "map": {
     "closePanel": "パネルを閉じる",

@@ -90,12 +90,12 @@ describe('SITE_DESCRIPTION', () => {
   it('화면에 보이는 ko.json 문구로만 만들어졌다', () => {
     const screenTexts = [
       ko.location.consentMessage,
-      ko.recommend.recommendDesc,
+      ko.recommend.dayDesc,
       ko.recommend.foodListTitle,
     ].join('\n');
     const phrases = [
       '현재 계신 곳을 중심으로 맞춤형 날씨와 데이트 장소를 추천해 드려요',
-      '오늘 추천하는 데이트 장소',
+      '날씨에 맞춘 데이트 장소',
       '추천식당 리스트 Top 5',
       '서울 지역 한정으로 제공됩니다',
     ];

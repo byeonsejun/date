@@ -14,6 +14,10 @@ import { isInSeoulBounds } from '@/server/upstream-guard';
 /** id 는 변환이 끝난 뒤 withId 가 붙인다 */
 type WithoutId<T> = Omit<T, 'id'>;
 
+/** 원본은 연락처나 홈페이지가 없으면 "없음" 같은 글자를 넣어 둔다. 그대로 쓰면 "없음"으로 가는 링크가 생긴다. */
+const filled = (text: string | null | undefined): string | undefined =>
+  text && !/^\s*(없음|정보\s*없음|-)?\s*$/.test(text) ? text : undefined;
+
 const toCulturePlace = (record: CulturalSpaceRecord): WithoutId<FacilityPlace> => ({
   type: '문화공간',
   lat: Number(record.X_COORD),
@@ -25,8 +29,8 @@ const toCulturePlace = (record: CulturalSpaceRecord): WithoutId<FacilityPlace> =
   contentType: record.SUBJCODE,
   desc: record.FAC_DESC,
   img: record.MAIN_IMG,
-  url: record.HOMEPAGE,
-  phone: record.PHNE,
+  url: filled(record.HOMEPAGE),
+  phone: filled(record.PHNE),
   address: record.address,
 });
 
@@ -41,13 +45,13 @@ const toParkPlace = (record: ParkRecord): WithoutId<FacilityPlace> => ({
   contentType: '공원',
   desc: record.p_list_content,
   img: record.p_img ?? undefined,
-  url: record.template_url ?? undefined,
-  phone: record.p_admintel,
+  url: filled(record.template_url),
+  phone: filled(record.p_admintel),
   address: record.p_addr,
   inCharge: record.p_name,
 });
 
-const toTrailPlace = (record: TrailRecord): WithoutId<TrailPlace> => ({
+const toTrailPlace = (record: TrailRecord, districts: string[]): WithoutId<TrailPlace> => ({
   type: '두드림길',
   lat: Number(record.latitude),
   lng: Number(record.longitude),
@@ -62,6 +66,7 @@ const toTrailPlace = (record: TrailRecord): WithoutId<TrailPlace> => ({
   leadTime: record.LEAD_TIME,
   detailCourse: record.DETAIL_COURSE,
   level: record.COURSE_LEVEL,
+  districts,
 });
 
 const withId = <T extends WithoutId<Place>>(place: T) => ({
@@ -85,10 +90,14 @@ const recordsOf = <T>(groups: DistrictGroup<T>[], district: string): T[] =>
  * 여러 그룹에 겹쳐 들어 있는 지점은 id 가 같아 uniqueById 가 하나만 남긴다.
  * (RN 저장소 portfolio-rn cb541ad 와 같은 규칙)
  */
-const trailRecordsOf = (groups: DistrictGroup<TrailRecord>[], district: string): TrailRecord[] =>
+const trailsOf = (groups: DistrictGroup<TrailRecord>[], district: string) =>
   groups
-    .filter((group) => group.location.split(',').some((name) => name.trim() === district))
-    .flatMap((group) => group.data);
+    .map(({ location, data }) => ({
+      data,
+      districts: location.split(',').map((name) => name.trim()),
+    }))
+    .filter(({ districts }) => districts.includes(district))
+    .flatMap(({ data, districts }) => data.map((record) => toTrailPlace(record, districts)));
 
 /**
  * 한 구의 장소 목록. 구 이름은 한국어 원문이고, 데이터에 없는 구면 빈 목록이다.
@@ -107,9 +116,7 @@ export function getPlaces(
     ...(includes('공원') ? recordsOf(sources.parkInfo, district) : []).map((record) =>
       withId(toParkPlace(record))
     ),
-    ...(includes('두드림길') ? trailRecordsOf(sources.dodreamgilInfo, district) : []).map(
-      (record) => withId(toTrailPlace(record))
-    ),
+    ...(includes('두드림길') ? trailsOf(sources.dodreamgilInfo, district) : []).map(withId),
   ];
   return uniqueById(places.filter((place) => isInSeoulBounds(place.lat, place.lng)));
 }

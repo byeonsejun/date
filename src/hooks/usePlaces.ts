@@ -19,6 +19,7 @@ export default function usePlaces() {
   );
   return {
     places: data ?? NO_PLACES,
+    district,
     failed: Boolean(error) && !data && !isLoading,
     // 현재 위치를 재는 동안에는 아직 구를 모른다.
     isLoading: isLoading || !slug,

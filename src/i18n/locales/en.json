@@ -40,12 +40,35 @@
     "locationNeeded": "Location needed",
     "loadingPlaces": "Loading recommendations...",
     "todayPlacesTitle": "Today's Recommended Date Spots",
-    "tabSelectLabel": "Recommended or popular",
-    "recommendTab": "Recommended",
-    "popularTab": "Popular",
-    "recommendDesc": "Today's recommended date spots.",
-    "popularDesc": "Date spots many people visited today.",
-    "placesError": "Couldn't load places."
+    "placesError": "Couldn't load places.",
+    "dayDesc": "Date spots picked for the weather: {{day}}",
+    "more": "Show other picks",
+    "courseVia": "Walking trail via {{place}}",
+    "hours": "{{value}} hr",
+    "minutes": "{{value}} min",
+    "reason": {
+      "distance": "Close to where you are",
+      "info": "Comes with a detailed introduction",
+      "indoor": {
+        "storm": "Stormy, so stay indoors",
+        "rain": "Rain expected, so head indoors",
+        "snow": "Snow expected, so head indoors",
+        "extremeHeat": "Extreme heat, so stay indoors",
+        "freezing": "Below freezing all day, so stay indoors",
+        "hot": "Hot out, so head indoors",
+        "cold": "Chilly out, so head indoors",
+        "clear": "Indoors, whatever the weather",
+        "cloudy": "Indoors, whatever the weather"
+      },
+      "park": {
+        "clear": "Clear skies, great for a park",
+        "cloudy": "No rain expected, a park works too"
+      },
+      "walk": {
+        "clear": "Clear skies, great for a walk",
+        "cloudy": "No rain expected, good for a walk"
+      }
+    }
   },
   "map": {
     "closePanel": "Close panel",

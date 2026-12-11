@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Place } from '@/types/place';
-import { groupBySpot, pickRandomPlaces } from './spot';
+import { groupBySpot } from './spot';
 
 const place = (
   title: string,
@@ -36,16 +36,5 @@ describe('groupBySpot', () => {
   it('지점 id 는 장소 id 와 겹치지 않고 지점마다 다르다', () => {
     const spots = groupBySpot([place('가', 37.5, 127.0), place('나', 37.6, 127.0)]);
     expect(new Set(spots.map((s) => s.id)).size).toBe(2);
-  });
-});
-
-describe('pickRandomPlaces', () => {
-  it('종류마다 하나씩 고르고, 없는 종류는 건너뛴다', () => {
-    const picked = pickRandomPlaces([
-      place('가', 37.5, 127.0),
-      place('나', 37.6, 127.0),
-      place('다', 37.7, 127, '공원'),
-    ]);
-    expect(picked.map((p) => p.type)).toEqual(['문화공간', '공원']);
   });
 });
