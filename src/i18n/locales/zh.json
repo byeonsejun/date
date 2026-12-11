@@ -40,12 +40,35 @@
     "locationNeeded": "需要位置信息",
     "loadingPlaces": "正在加载推荐数据。",
     "todayPlacesTitle": "今日推荐约会地点",
-    "tabSelectLabel": "选择推荐/热门",
-    "recommendTab": "推荐",
-    "popularTab": "热门",
-    "recommendDesc": "今日推荐的约会地点。",
-    "popularDesc": "今日众多访客到访的约会地点。",
-    "placesError": "无法加载地点。"
+    "placesError": "无法加载地点。",
+    "dayDesc": "根据{{day}}天气推荐的约会地点。",
+    "more": "查看其他推荐",
+    "courseVia": "途经{{place}}的步道",
+    "hours": "{{value}}小时",
+    "minutes": "{{value}}分钟",
+    "reason": {
+      "distance": "离您当前位置很近",
+      "info": "介绍详细的地点",
+      "indoor": {
+        "storm": "风雨较大，适合室内",
+        "rain": "预报有雨，适合室内",
+        "snow": "预报有雪，适合室内",
+        "extremeHeat": "高温天气，适合室内",
+        "freezing": "全天零下，适合室内",
+        "hot": "天气较热，适合室内",
+        "cold": "天气较凉，适合室内",
+        "clear": "不受天气影响的室内场所",
+        "cloudy": "不受天气影响的室内场所"
+      },
+      "park": {
+        "clear": "天气晴朗，适合逛公园",
+        "cloudy": "没有雨，也适合逛公园"
+      },
+      "walk": {
+        "clear": "天气晴朗，适合散步",
+        "cloudy": "没有雨，适合散步"
+      }
+    }
   },
   "map": {
     "closePanel": "关闭面板",

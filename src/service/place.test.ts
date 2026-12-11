@@ -72,6 +72,19 @@ describe('getPlaces', () => {
     expect(park).toMatchObject({ img: undefined, url: undefined });
   });
 
+  it.each(['없음', '정보없음', '정보 없음', '-', ' '])(
+    '연락처와 홈페이지에 적힌 "%s"은 빈 값으로 바꾼다',
+    (blank) => {
+      const record = sources.culturalSpaceInfo[0].data[0];
+      const data = [{ ...record, PHNE: blank, HOMEPAGE: blank }];
+      const [place] = getPlaces('문화공간', '중구', {
+        ...sources,
+        culturalSpaceInfo: [{ location: '중구', data }],
+      });
+      expect(place).toMatchObject({ phone: undefined, url: undefined });
+    }
+  );
+
   it('여러 구에 걸친 두드림길을 포함하고, 겹치는 지점은 한 번만 준다', () => {
     const titles = getPlaces('두드림길', '중구', sources).map((p) => p.title);
     expect(titles).toEqual(['흥인지문', '남산골']);

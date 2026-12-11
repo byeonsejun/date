@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import { fromUnixTimeToG, getCurrentTime, getInteger } from '@/utils/util';
 import Image from 'next/image';
 import { format } from 'date-fns';
 import useWeather from '@/hooks/useWeather';
 import useLocationStore from '@/stores/useLocationStore';
+import useUiStore from '@/stores/useUiStore';
+import { WEATHER_DAY_KEYS } from '@/constants/weatherDays';
 import RetryNotice from './ui/RetryNotice';
 import PuffLoader from 'react-spinners/PuffLoader';
 import { useTranslation } from 'react-i18next';
@@ -14,21 +15,14 @@ import { getDistrictLabel } from '@/utils/label';
 
 const date = new Date();
 
-// title은 t()로 번역, value(setSelectWeather 로직 키)는 그대로 유지 (RN WeatherPanel과 동일)
-const day3 = [
-  { titleKey: 'weather.today', value: 0 },
-  { titleKey: 'weather.tomorrow', value: 1 },
-  { titleKey: 'weather.dayAfterTomorrow', value: 2 },
-  { titleKey: 'weather.threeDaysLater', value: 3 },
-];
-
 const translatorToKor = (description: string) => (description === '온흐림' ? '흐림' : description);
 
 export default function Weather() {
   const { t, i18n } = useTranslation();
   const location = useLocationStore((state) => state.location);
   const { weather, failed, loading, retry } = useWeather();
-  const [selectWeather, setSelectWeather] = useState(0);
+  const selectWeather = useUiStore((state) => state.weatherDay);
+  const setSelectWeather = useUiStore((state) => state.setWeatherDay);
   const todayWeather = weather?.today;
   const forecastWeather = weather?.forecast;
 
@@ -108,22 +102,22 @@ export default function Weather() {
                     role="tablist"
                     aria-label={t('weather.periodSelectLabel')}
                   >
-                    {day3.map((item) => (
-                      <li key={item.value} role="presentation">
+                    {WEATHER_DAY_KEYS.map((titleKey, value) => (
+                      <li key={value} role="presentation">
                         <button
                           type="button"
                           role="tab"
-                          aria-selected={selectWeather === item.value}
-                          aria-controls={`weather-panel-${item.value}`}
-                          id={`weather-tab-${item.value}`}
+                          aria-selected={selectWeather === value}
+                          aria-controls={`weather-panel-${value}`}
+                          id={`weather-tab-${value}`}
                           className={`pb-1 ${
-                            selectWeather === item.value
+                            selectWeather === value
                               ? 'border-b-2 border-white'
                               : 'opacity-50 hover:opacity-100'
                           }`}
-                          onClick={() => setSelectWeather(item.value)}
+                          onClick={() => setSelectWeather(value)}
                         >
-                          {t(item.titleKey)}
+                          {t(titleKey)}
                         </button>
                       </li>
                     ))}

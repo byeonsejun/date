@@ -13,7 +13,7 @@
 
 - 위치 동의/거부 흐름과 서울 외 지역 예외 처리
 - 구 단위 필터링 + 지도 마커 인터랙션(클러스터링 포함)
-- 실시간/예보 날씨와 추천 장소·맛집의 결합
+- 고른 날의 날씨 예보 · 거리 · 정보량으로 점수를 매겨 3곳을 추천하고, 왜 추천하는지 카드에 표시
 - **한/영/일/중 4개 언어 다국어(i18n)** — UI 문구부터 서울 전역 POI 이름(공원·문화공간·두드림길)까지 번역, 언어별 지도·날씨·맛집 응답 ([다국어 섹션](#4-다국어-internationalization))
 - 반응형 웹으로 데스크톱/태블릿/모바일 대응(디바이스별 지도 렌더 최적화) + 동일 서비스를 RN 네이티브 앱으로 확장
 
@@ -180,6 +180,7 @@ portfolio-next/
 │  ├─ constants/              # 자치구 목록
 │  ├─ context/                # SWRConfig
 │  ├─ hooks/                  # useWeather, usePlaces, useRestaurants, useCurrentLocation
+│  ├─ recommend/              # 추천: 거르기 · 날씨표 · 점수
 │  ├─ service/                # 외부/로컬 데이터 접근, 장소 변환(place.ts)
 │  ├─ stores/                 # Zustand 전역 상태(도메인 슬라이스)
 │  ├─ types/                  # 외부 API · 장소 · 날씨 타입
@@ -200,6 +201,8 @@ portfolio-next/
   `@ts-nocheck` · `@ts-ignore` · `any` 는 ESLint 오류라 CI 를 통과하지 못합니다.
 - **화면 상태와 서버 데이터 분리**  
   고른 구 · 선택한 마커 같은 화면 상태는 Zustand, 날씨 · 장소 · 맛집 응답은 SWR 이 맡습니다. 요청이 지점과 언어로 구분돼 같은 요청은 한 번만 나가고, 늦게 온 응답이 새로 고른 구를 덮지 않습니다.
+- **이유를 말할 수 있는 추천**  
+  무작위로 뽑던 추천을 거르기 → 점수(날씨 50 · 거리 30 · 정보 20) → 다양하게 고르기로 바꿨습니다. 비 예보가 있으면 실내 세 곳이, 맑으면 공원 · 걷는 길 · 실내가 하나씩 나옵니다. 난수를 쓰지 않아 날씨별 시나리오를 테스트로 고정했습니다([ADR 0009](docs/adr/0009-weather-recommendation.md)).
 - **실패해도 나머지는 남음**  
   날씨 · 장소 · 맛집은 각자의 칸에서 안내와 다시 시도 버튼을 보여 줍니다. 지도 오류는 지도 칸에서 막아 날씨 · 추천 · 맛집 목록은 계속 쓸 수 있습니다. 현재 위치를 확인하지 못하면 보던 구로 돌아가 이유를 알립니다.
 - **고른 구의 장소만 전송**  
@@ -223,7 +226,7 @@ portfolio-next/
 
 ### 설계 요약
 
-- **지원 언어 단일 소스** — `src/i18n/config.ts`의 `LANGUAGES` 배열 한 곳에 언어를 추가하면 지원 목록·타입·언어 토글이 자동 반영됩니다. UI 문구는 `src/i18n/locales/{ko,en,ja,zh}.json`(언어당 80개 키).
+- **지원 언어 단일 소스** — `src/i18n/config.ts`의 `LANGUAGES` 배열 한 곳에 언어를 추가하면 지원 목록·타입·언어 토글이 자동 반영됩니다. UI 문구는 `src/i18n/locales/{ko,en,ja,zh}.json`(언어당 95개 키).
 - **값–라벨 분리(도메인 로직 무손상)** — POI·자치구 데이터는 **한국어를 정본 값으로 저장**하고 `_en/_ja/_zh` 필드를 병기합니다. 필터·비교 같은 로직은 한국어 정본을 그대로 사용하고, 표시 시점에만 `utils/label.ts`(`getPoiDisplayTitle`·`getDistrictLabel`·`getCategoryLabel`)가 현재 언어로 해석합니다(예: 일본어 = `titleJa ?? titleEn ?? 한국어`). 언어를 늘려도 지도·필터·상태 로직은 바뀌지 않습니다.
 - **BFF 언어 파라미터** — 클라이언트가 `/api/*`에 `lang`(ko/en/ja/zh)을 전달하면 서버가 외부 API 언어 코드로 매핑해 호출합니다.
   - 날씨(OpenWeather): `ko→kr`, `en→en`, `ja→ja`, **`zh→zh_cn`**(언더스코어 예외)
@@ -375,14 +378,14 @@ Turbopack 개발 서버의 Route Handler 컴파일 이슈(`ComponentMod.handler 
 ### 5-8) 접근성(키보드 내비게이션 / 스크린리더 / 모달 포커스)
 
 **Situation**  
-탭형 UI와 모달이 `<li onClick>`·장식성 마크업 위주로 구성되어, 키보드만 사용하는 사용자나 스크린리더 사용자가 날씨 기간 전환·추천 토글·지도 타입 필터·위치 동의 모달에 접근하기 어려웠음.
+탭형 UI와 모달이 `<li onClick>`·장식성 마크업 위주로 구성되어, 키보드만 사용하는 사용자나 스크린리더 사용자가 날씨 기간 전환·지도 타입 필터·위치 동의 모달에 접근하기 어려웠음.
 
 **Cause**  
 인터랙션 요소가 시맨틱 버튼이 아니라 클릭 핸들러만 달린 비포커서블 요소였고, 탭 UI에 역할/선택 상태 정보가 없었으며, 모달은 열린 뒤에도 포커스가 배경에 머물러 있었음.
 
 **Solution/Action**
 
-- 탭형 UI(날씨 기간 / 추천·인기 / 지도 타입)를 실제 `<button>`으로 교체하고 `role="tablist"`·`role="tab"`·`role="presentation"`과 `aria-selected`, `aria-controls`/`aria-labelledby`를 부여해 `Tab`/`Enter` 키보드 동작과 상태 노출을 확보 (`Weather.tsx`, `RecommendPlace.tsx`, `SelectShowMapType.tsx`)
+- 탭형 UI(날씨 기간 / 지도 타입)를 실제 `<button>`으로 교체하고 `role="tablist"`·`role="tab"`·`role="presentation"`과 `aria-selected`, `aria-controls`/`aria-labelledby`를 부여해 `Tab`/`Enter` 키보드 동작과 상태 노출을 확보 (`Weather.tsx`, `SelectShowMapType.tsx`)
 - 위치 동의 모달에 `focus-trap-react`로 포커스 트랩을 적용하고 `role="dialog"`·`aria-modal="true"`·`aria-label`을 부여 (`LocationConsentModal.tsx`)
 - 이미지 `alt`를 의미 기반으로 정리: 추천/식당/지도 대표 이미지는 `"{name} 대표 이미지"`, 날씨 아이콘은 날씨 설명 텍스트, 순수 장식 이미지는 `alt=""` + `aria-hidden="true"`
 - 측정 결과: Lighthouse Accessibility **96** (아래 측정 지표 섹션 참고)
@@ -445,6 +448,7 @@ Turbopack 개발 서버의 Route Handler 컴파일 이슈(`ComponentMod.handler 
 - [ADR 0006: Search Exposure With Korean-Only Metadata](docs/adr/0006-search-exposure-with-korean-metadata.md)
 - [ADR 0007: Guard Paid Upstream Calls in the BFF](docs/adr/0007-guard-paid-upstream-calls.md)
 - [ADR 0008: 장소 데이터를 구 단위로 나눠 보낸다](docs/adr/0008-places-per-district.md)
+- [ADR 0009: 추천은 거르기 → 점수 → 다양하게 고르기로 정한다](docs/adr/0009-weather-recommendation.md)
 
 ---
 

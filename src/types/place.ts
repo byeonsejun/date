@@ -40,6 +40,8 @@ export type TrailPlace = PlaceBase & {
   leadTime?: string;
   detailCourse?: string;
   level?: string;
+  /** 원본이 이 코스를 묶어 둔 구. 여러 구면 실제로 어느 구를 지나는지는 좌표로 확인해야 한다. */
+  districts?: string[];
 };
 
 export type Place = FacilityPlace | TrailPlace;
