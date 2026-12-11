@@ -1,7 +1,7 @@
 ## 1) 프로젝트 소개 (Project Overview)
 
 ![CI](https://img.shields.io/github/actions/workflow/status/byeonsejun/date/ci.yml?branch=main&label=CI)
-![Lighthouse](https://img.shields.io/badge/Lighthouse-Home%2029-orange)
+![Lighthouse](https://img.shields.io/badge/Lighthouse%20mobile-91-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Tech](https://img.shields.io/badge/Next.js-16%20App%20Router-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
@@ -115,7 +115,8 @@ npm run dev
 docs/images/
 ├─ 01-hero.png
 ├─ 02-location-change.mp4      # 지역 변경 동작
-├─ 05-restaurants-panel.mp4    # 추천 식당 UI (펼침/리스트)
+├─ 03-weather-recommend.mp4    # 날씨 탭에 따라 바뀌는 추천
+├─ 05-culture-spot-detail.mp4  # 문화공간 마커 · 상세 팝업
 ├─ 06-restaurants.mp4          # 추천 식당 · 맛집 연동
 ├─ mobile-iphone12-home.png    # iPhone 12 (390×844)
 └─ mobile-ipadmini-home.png    # iPad mini (768×1024)
@@ -125,9 +126,11 @@ docs/images/
 
 [지역 변경 동작 영상 (mp4)](docs/images/02-location-change.mp4)
 
-[추천 식당 펼침 (캡처 1, mp4)](docs/images/05-restaurants-panel.mp4)
+[날씨 탭에 따라 바뀌는 추천 영상 (mp4)](docs/images/03-weather-recommend.mp4)
 
-[추천 식당 · 맛집 연동 (캡처 2, mp4)](docs/images/06-restaurants.mp4)
+[문화공간 상세 팝업 영상 (mp4)](docs/images/05-culture-spot-detail.mp4)
+
+[추천 식당 · 맛집 연동 영상 (mp4)](docs/images/06-restaurants.mp4)
 
 모바일/태블릿 뷰포트 캡처:
 
@@ -388,7 +391,7 @@ Turbopack 개발 서버의 Route Handler 컴파일 이슈(`ComponentMod.handler 
 - 탭형 UI(날씨 기간 / 지도 타입)를 실제 `<button>`으로 교체하고 `role="tablist"`·`role="tab"`·`role="presentation"`과 `aria-selected`, `aria-controls`/`aria-labelledby`를 부여해 `Tab`/`Enter` 키보드 동작과 상태 노출을 확보 (`Weather.tsx`, `SelectShowMapType.tsx`)
 - 위치 동의 모달에 `focus-trap-react`로 포커스 트랩을 적용하고 `role="dialog"`·`aria-modal="true"`·`aria-label`을 부여 (`LocationConsentModal.tsx`)
 - 이미지 `alt`를 의미 기반으로 정리: 추천/식당/지도 대표 이미지는 `"{name} 대표 이미지"`, 날씨 아이콘은 날씨 설명 텍스트, 순수 장식 이미지는 `alt=""` + `aria-hidden="true"`
-- 측정 결과: Lighthouse Accessibility **96** (아래 측정 지표 섹션 참고)
+- 측정 결과: Lighthouse Accessibility **97** (아래 측정 지표 섹션 참고)
 
 > 마커 이동 버튼 등 지도 인터랙션 요소에는 `aria-label`(예: `"{title} 위치로 지도 이동"`)을 부여. 추가 스크린리더 시나리오 검증은 후속 과제로 둔다.
 
@@ -396,12 +399,21 @@ Turbopack 개발 서버의 Route Handler 컴파일 이슈(`ComponentMod.handler 
 
 ## 6) 📊 측정 지표 (Measured Metrics)
 
-측정 일시: **2026-06-01**  
-측정 기준: Lighthouse CLI (`https://date-eight-navy.vercel.app/`)
+측정 대상: 운영 사이트 (`https://date-eight-navy.vercel.app/`), Lighthouse 12
 
-- Home (`/`)
-  - Lighthouse: Performance **29** / Accessibility **96** / Best Practices **96** / SEO **100**
-  - Core Web Vitals: FCP **4.9s**, LCP **6.6s**, TBT **3950ms**, CLS **0**
+- Home (`/`) 모바일, 2026-12-11. 전은 고도화 작업 전 3회, 후는 작업 뒤 5회의 중앙값
+  - 접근성 **97** / Best Practices **100** / SEO **100**, 데스크톱 성능 **98** (전 70)
+  - CLS 0.04
+  - 2026-06-01 의 첫 측정은 Performance 29, TBT 3,950ms 였습니다.
+
+  | 항목        | 전       | 후       |
+  | ----------- | -------- | -------- |
+  | Performance | 60       | 91       |
+  | FCP         | 5.2s     | 1.9s     |
+  | LCP         | 6.6s     | 3.2s     |
+  | TBT         | 220ms    | 100ms    |
+  | 전체 전송량 | 2,869KiB | 1,595KiB |
+
 - 장소 데이터를 구 단위로 나누기 전과 후 (2026-12-11, 로컬 프로덕션 빌드, Lighthouse 12 모바일 3회 중앙값)
 
   | 항목              | 전       | 후       |
