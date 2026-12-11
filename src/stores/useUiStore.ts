@@ -1,17 +1,14 @@
-// @ts-nocheck
 import { create } from 'zustand';
 
-const useUiStore = create((set) => ({
-  surveyStep: 1,
-  setSurveyStep: (number) => set({ surveyStep: number }),
-  userInfo: {
-    userGender: '',
-    userAge: 0,
-  },
-  setUserInfo: (object) => set({ userInfo: object }),
+type UiState = {
+  seoulOnlyToastVisible: boolean;
+  setSeoulOnlyToastVisible: (visible: boolean) => void;
+  showSeoulOnlyToast: () => void;
+};
 
+const useUiStore = create<UiState>()((set) => ({
   seoulOnlyToastVisible: false,
-  setSeoulOnlyToastVisible: (v) => set({ seoulOnlyToastVisible: v }),
+  setSeoulOnlyToastVisible: (visible) => set({ seoulOnlyToastVisible: visible }),
   showSeoulOnlyToast: () => set({ seoulOnlyToastVisible: true }),
 }));
 
