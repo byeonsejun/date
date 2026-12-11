@@ -19,7 +19,7 @@
     "decline": "거부",
     "seoulOnlyToast": "서울 지역만 서비스되고 있습니다. 원하시는 지역을 선택해 주세요.",
     "blockedAlert": "위치정보 제공을 차단하셨습니다. 허용하신 후 이용해 주세요.",
-    "dataRequestError": "데이터요청에 실패하였습니다. 새로고침 버튼을 눌러주세요."
+    "unresolvedToast": "현재 위치를 확인하지 못했습니다. 보던 지역을 그대로 보여 드립니다."
   },
   "weather": {
     "today": "오늘",
@@ -31,7 +31,7 @@
     "periodSelectLabel": "날씨 기간 선택",
     "iconAlt": "{{desc}} 아이콘",
     "loading": "날씨 불러오는 중...",
-    "loadError": "날씨 정보를 불러오지 못했습니다. 네트워크 상태와 서버(EXPO_PUBLIC_API_BASE_URL) 연결을 확인해 주세요."
+    "loadError": "날씨 정보를 불러오지 못했습니다."
   },
   "recommend": {
     "foodListTitle": "추천식당 리스트 Top 5",
@@ -81,7 +81,8 @@
       "dodreamgil": "두드림길"
     },
     "sameSpotHover": "{{title}} 외 {{count}}곳",
-    "sameSpotTitle": "이 위치의 장소 {{count}}곳"
+    "sameSpotTitle": "이 위치의 장소 {{count}}곳",
+    "loadError": "지도를 불러오지 못했습니다."
   },
   "restaurant": {
     "noImage": "이미지 없음"

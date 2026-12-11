@@ -19,7 +19,7 @@
     "decline": "拒否する",
     "seoulOnlyToast": "ソウル地域のみのサービスです。ご希望の地域を選択してください。",
     "blockedAlert": "位置情報の提供がブロックされています。許可してからご利用ください。",
-    "dataRequestError": "データの取得に失敗しました。更新ボタンを押してください。"
+    "unresolvedToast": "現在地を確認できませんでした。先ほどの地域を表示します。"
   },
   "weather": {
     "today": "今日",
@@ -31,7 +31,7 @@
     "periodSelectLabel": "天気の期間を選択",
     "iconAlt": "{{desc}}アイコン",
     "loading": "天気を読み込み中...",
-    "loadError": "天気情報を読み込めませんでした。ネットワーク状態とサーバー（EXPO_PUBLIC_API_BASE_URL）の接続をご確認ください。"
+    "loadError": "天気情報を読み込めませんでした。"
   },
   "recommend": {
     "foodListTitle": "おすすめレストラン Top 5",
@@ -81,7 +81,8 @@
       "dodreamgil": "トゥドゥリムキル"
     },
     "sameSpotHover": "{{title}} 他{{count}}件",
-    "sameSpotTitle": "この場所のスポット {{count}}件"
+    "sameSpotTitle": "この場所のスポット {{count}}件",
+    "loadError": "地図を読み込めませんでした。"
   },
   "restaurant": {
     "noImage": "画像なし"

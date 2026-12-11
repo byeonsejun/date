@@ -1,75 +1,19 @@
-import { findStorageItem } from '@/utils/util';
-import { findDistrict } from '@/constants/districts';
-import useLocationStore from '@/stores/useLocationStore';
+import useRestaurants from '@/hooks/useRestaurants';
 import useRecommendStore from '@/stores/useRecommendStore';
 import useMapStore, { restaurantMarkerId } from '@/stores/useMapStore';
-import type { NormalizedRestaurant } from '@/types/external-api';
 import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IoRestaurantOutline } from 'react-icons/io5';
 import { PuffLoader } from 'react-spinners';
 import ReactStars from 'react-stars';
-import { useShallow } from 'zustand/react/shallow';
+import RetryNotice from './ui/RetryNotice';
 
 export default function RecommendFood() {
-  const { t, i18n } = useTranslation();
-  const language = i18n.language;
-  const { location, myGeoInfo } = useLocationStore(
-    useShallow((state) => ({
-      location: state.location,
-      myGeoInfo: state.myGeoInfo,
-    }))
-  );
-  const { recommendData, setRecommendData, expansion, setExpansion } = useRecommendStore(
-    useShallow((state) => ({
-      recommendData: state.recommendData,
-      setRecommendData: state.setRecommendData,
-      expansion: state.expansion,
-      setExpansion: state.setExpansion,
-    }))
-  );
-  const { handleMarker } = useMapStore(
-    useShallow((state) => ({
-      handleMarker: state.handleMarker,
-    }))
-  );
-
-  const [loading, setLoading] = useState(false); // api 호출 로딩
-  const [currentLocationFlag, setCurrentLocationFlag] = useState<string | undefined>(undefined);
-  const recommendInitSkippedRef = useRef(false);
-
-  const getRecommendRestaurants = useCallback(
-    async ({ lat, lon }: { lat: number; lon: number }) => {
-      setLoading(true);
-      const restaurants: NormalizedRestaurant[] = await fetch(
-        `/api/restaurants?lat=${lat}&lon=${lon}&lang=${language}`
-      ).then((res) => res.json());
-      setRecommendData(restaurants);
-      setLoading(false);
-    },
-    [setRecommendData, language]
-  );
-
-  useEffect(() => {
-    if (findStorageItem('locationAgree') && !myGeoInfo) return;
-    if (location === '현재 위치' && !myGeoInfo) return;
-    if (findStorageItem('locationAgree') && !recommendInitSkippedRef.current) {
-      recommendInitSkippedRef.current = true;
-      return;
-    }
-    if (!expansion) return;
-    // 언어를 키에 포함 — 구가 같아도 언어만 토글하면 재요청되게(RN 캐시 키 language 포함과 동일 취지)
-    const requestKey = `${language}:${location}`;
-    if (currentLocationFlag === requestKey) return;
-    const center =
-      location === '현재 위치'
-        ? myGeoInfo && { lat: myGeoInfo.point.lat, lon: myGeoInfo.point.lng }
-        : findDistrict(location);
-    if (!center) return;
-    getRecommendRestaurants(center);
-    setCurrentLocationFlag(requestKey);
-  }, [myGeoInfo, location, expansion, currentLocationFlag, getRecommendRestaurants, language]);
+  const { t } = useTranslation();
+  const { restaurants, failed, loading, retry } = useRestaurants();
+  const expansion = useRecommendStore((state) => state.expansion);
+  const setExpansion = useRecommendStore((state) => state.setExpansion);
+  const handleMarker = useMapStore((state) => state.handleMarker);
 
   return (
     <div
@@ -102,46 +46,51 @@ export default function RecommendFood() {
                   transform: 'translate(-50%, -50%)',
                 }}
               />
+            ) : failed ? (
+              <div className="p-2 pl-0">
+                <RetryNotice message={t('recommend.foodFetchError')} onRetry={retry} />
+              </div>
+            ) : restaurants.length === 0 ? (
+              <p className="p-2 pl-0 text-xs">{t('common.noData')}</p>
             ) : (
               <ul className="flex flex-col">
-                {recommendData &&
-                  recommendData.map((item) => (
-                    <li
-                      key={`place-id-${item.placeId}`}
-                      className="border-b border-[#ededed] w-full h-[80px] py-2 flex justify-between"
-                    >
-                      <div className="grow">
-                        <p className="text-base line-clamp-1" title={item.name}>
-                          {item.name}
-                        </p>
-                        <div className="flex items-center gap-1">
-                          <span className="text-xs">{item.rating}</span>
-                          <ReactStars
-                            count={5}
-                            value={item.rating}
-                            size={12}
-                            color1={'#dadce0'}
-                            color2={'#ffd700'}
-                            edit={false}
-                          />
-                          <span className="text-xs">{`(${item.userRatingsTotal})`}</span>
-                        </div>
-                        <p className="text-xs">
-                          {item.openNow ? t('common.openNow') : t('common.closed')}
-                        </p>
-                      </div>
-                      <div className="max-w-[84px] min-w-[84px] w-[84px] h-full relative mr-2">
-                        <Image
-                          src={item.imgSrc}
-                          alt={t('poi.representativeImageAlt', { name: item.name })}
-                          sizes="84px"
-                          fill
-                          className="absolute object-cover cursor-pointer"
-                          onClick={() => handleMarker('click', restaurantMarkerId(item.placeId))}
+                {restaurants.map((item) => (
+                  <li
+                    key={`place-id-${item.placeId}`}
+                    className="border-b border-[#ededed] w-full h-[80px] py-2 flex justify-between"
+                  >
+                    <div className="grow">
+                      <p className="text-base line-clamp-1" title={item.name}>
+                        {item.name}
+                      </p>
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs">{item.rating}</span>
+                        <ReactStars
+                          count={5}
+                          value={item.rating}
+                          size={12}
+                          color1={'#dadce0'}
+                          color2={'#ffd700'}
+                          edit={false}
                         />
+                        <span className="text-xs">{`(${item.userRatingsTotal})`}</span>
                       </div>
-                    </li>
-                  ))}
+                      <p className="text-xs">
+                        {item.openNow ? t('common.openNow') : t('common.closed')}
+                      </p>
+                    </div>
+                    <div className="max-w-[84px] min-w-[84px] w-[84px] h-full relative mr-2">
+                      <Image
+                        src={item.imgSrc}
+                        alt={t('poi.representativeImageAlt', { name: item.name })}
+                        sizes="84px"
+                        fill
+                        className="absolute object-cover cursor-pointer"
+                        onClick={() => handleMarker('click', restaurantMarkerId(item.placeId))}
+                      />
+                    </div>
+                  </li>
+                ))}
               </ul>
             )}
           </div>

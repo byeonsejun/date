@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { FaMapLocationDot } from 'react-icons/fa6';
 import type { Place } from '@/types/place';
 import { getCategoryLabel, getPoiDisplayTitle } from '@/utils/label';
+import RetryNotice from './ui/RetryNotice';
 import { pickRandomPlaces } from '@/utils/spot';
 
 // 값(로직 비교·필터 키)은 KO 정본 유지, 표시만 t()로 변환 (RN PoiCard 패리티)
@@ -51,18 +52,7 @@ export default function RecommendPlace() {
       </p>
       <div>
         {isLoading && <p className="text-xs">{t('recommend.loadingPlaces')}</p>}
-        {failed && (
-          <div role="alert" className="flex items-center justify-between gap-2 text-xs">
-            <p>{t('recommend.placesError')}</p>
-            <button
-              type="button"
-              className="shrink-0 border border-[#ededed] rounded-lg px-2 py-1 hover:bg-slate-100"
-              onClick={retry}
-            >
-              {t('common.retry')}
-            </button>
-          </div>
-        )}
+        {failed && <RetryNotice message={t('recommend.placesError')} onRetry={retry} />}
         <ul className="flex flex-col gap-2">
           {(selectedType === '추천' ? recommendContent : popularContent)?.map((item) => {
             return (

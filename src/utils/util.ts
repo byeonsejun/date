@@ -39,10 +39,6 @@ export function createStorageItem(item: string, value: string): void {
   window.localStorage.setItem(item, value);
 }
 
-export function removeStorageItem(item: string): void {
-  window.localStorage.removeItem(item);
-}
-
 export function getRandomIndexItem<T>(array: T[]): T {
   const randomIndex = Math.floor(Math.random() * array.length);
   return array[randomIndex];
