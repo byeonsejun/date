@@ -1,4 +1,4 @@
-import { format, addDays, fromUnixTime } from 'date-fns';
+import { fromUnixTime } from 'date-fns';
 
 type CurrentTimeType = 'year' | 'month' | 'day' | 'hours' | 'minutes';
 
@@ -21,26 +21,6 @@ export function getCurrentTime(type?: CurrentTimeType): string {
     timeString = String(timeUnits[type]);
   }
   return timeString;
-}
-
-export function get3Days(): string[] {
-  const today = new Date();
-  const dates: string[] = [];
-  for (let i = 0; i <= 2; i++) {
-    const date = addDays(today, i);
-    const formattedDate = format(date, 'MM-dd');
-    dates.push(formattedDate);
-  }
-  return dates;
-}
-
-export function get24H(): string[] {
-  const hours: string[] = [];
-  for (let i = 0; i < 24; i++) {
-    const hour = i.toString().padStart(2, '0');
-    hours.push(`${hour}:00`);
-  }
-  return hours;
 }
 
 export function fromUnixTimeToG(time: number): Date {
@@ -66,12 +46,4 @@ export function removeStorageItem(item: string): void {
 export function getRandomIndexItem<T>(array: T[]): T {
   const randomIndex = Math.floor(Math.random() * array.length);
   return array[randomIndex];
-}
-
-export function makeRandomNumberIn(number: number): number {
-  return Math.floor(Math.random() * number);
-}
-
-export function getRandomNumber(min: number, max: number): number {
-  return Math.floor(min + (max - min) * Math.random());
 }

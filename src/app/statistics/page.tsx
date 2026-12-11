@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { redirect } from 'next/navigation';
 
 export const metadata = {

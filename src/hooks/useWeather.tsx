@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getForecastWeather, getRealTimeWeather, getUserGeoInfo } from '@/service/weather';
 import useLocationStore from '@/stores/useLocationStore';
@@ -6,6 +5,7 @@ import useWeatherStore from '@/stores/useWeatherStore';
 import useUiStore from '@/stores/useUiStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
+import type { WeatherBundle } from '@/types/weather';
 
 export default function useWeather() {
   const { i18n } = useTranslation();
@@ -30,7 +30,7 @@ export default function useWeather() {
   const showSeoulOnlyToast = useUiStore((state) => state.showSeoulOnlyToast);
 
   const firstFlagRef = useRef(0); // 첫 날씨호출 플래그
-  const prevLocationRef = useRef(null); // 직전 location ('현재 위치' 재선택 감지용)
+  const prevLocationRef = useRef<string | null>(null); // 직전 location ('현재 위치' 재선택 감지용)
   const coldStartCheckedRef = useRef(false); // 콜드 스타트 자동 측정 1회 가드
   const [loading, setLoading] = useState(false); // api 호출 로딩
 
@@ -38,33 +38,34 @@ export default function useWeather() {
 
   // 동의한 사람에 한하여 최초 1번 내 지역 좌표값 받아와서 상태에 저장하는 함수
   const showCurrentWeather = useCallback(
-    (c, f, lo, firstBol) => {
-      setShowWeather({ today: c, forecast: f });
-      firstBol && setLocation(lo);
+    (weather: WeatherBundle) => {
+      setShowWeather(weather);
       firstFlagRef.current = 1;
     },
-    [setLocation, setShowWeather]
+    [setShowWeather]
   );
 
   const getRealTimeLocation = useCallback(
-    async (coords) => {
+    async (coords: GeolocationCoordinates) => {
       setLoading(true);
       try {
         const todayWeather = await getRealTimeWeather(coords.latitude, coords.longitude, language);
         const futureWeather = await getForecastWeather(coords.latitude, coords.longitude, language);
-        setMyLocalWeather({ today: todayWeather, forecast: futureWeather });
-        showCurrentWeather(todayWeather, futureWeather, '현재 위치', true);
+        const weather = { today: todayWeather, forecast: futureWeather };
+        setMyLocalWeather(weather);
+        showCurrentWeather(weather);
+        setLocation('현재 위치');
       } catch (error) {
         console.error('[useWeather] failed to load current location weather:', error);
       } finally {
         setLoading(false);
       }
     },
-    [setMyLocalWeather, showCurrentWeather, language]
+    [setLocation, setMyLocalWeather, showCurrentWeather, language]
   );
   // 전달받은 파라미터 이름 날씨값 받아오기 함수
   const getSelectLocation = useCallback(
-    async (lo) => {
+    async (lo: string) => {
       setLoading(true);
       try {
         const [getLocationInfo] = allDistrictInfo.filter((item) => item.location === lo);
@@ -79,7 +80,7 @@ export default function useWeather() {
           getLocationInfo.lon,
           language
         );
-        showCurrentWeather(todayWeather, futureWeather, lo);
+        showCurrentWeather({ today: todayWeather, forecast: futureWeather });
       } catch (error) {
         console.error(`[useWeather] failed to load weather for ${lo}:`, error);
       } finally {

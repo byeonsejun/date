@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 
 /** Expo web / local dev: browser requires CORS. Native apps do not send Origin the same way. */
-function corsHeaders(request) {
+function corsHeaders(request: NextRequest) {
   const origin = request.headers.get('origin');
   let allowOrigin = '*';
   if (origin) {
@@ -22,7 +22,7 @@ function corsHeaders(request) {
   };
 }
 
-export function proxy(request) {
+export function proxy(request: NextRequest) {
   if (request.method === 'OPTIONS') {
     return new NextResponse(null, { status: 204, headers: corsHeaders(request) });
   }

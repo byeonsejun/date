@@ -1,11 +1,18 @@
-// @ts-nocheck
 import { create } from 'zustand';
+import type { NormalizedRestaurant } from '@/types/external-api';
 
-const useRecommendStore = create((set) => ({
+type RecommendState = {
+  recommendData: NormalizedRestaurant[] | undefined;
+  setRecommendData: (restaurants: NormalizedRestaurant[]) => void;
+  expansion: boolean;
+  setExpansion: (expansion: boolean) => void;
+};
+
+const useRecommendStore = create<RecommendState>()((set) => ({
   recommendData: undefined,
-  setRecommendData: (array) => set({ recommendData: array }),
+  setRecommendData: (restaurants) => set({ recommendData: restaurants }),
   expansion: false,
-  setExpansion: (boolean) => set({ expansion: boolean }),
+  setExpansion: (expansion) => set({ expansion }),
 }));
 
 export default useRecommendStore;

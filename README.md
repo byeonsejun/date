@@ -167,7 +167,7 @@ docs/images/
 
 ```text
 portfolio-next/
-├─ data/                      # 공원/문화공간/두드림길/차트 원천 데이터(JSON)
+├─ data/                      # 공원/문화공간/두드림길 원천 데이터(JSON)
 ├─ src/
 │  ├─ app/
 │  │  ├─ api/                 # weather/location/restaurants route handlers (.ts)
@@ -175,14 +175,14 @@ portfolio-next/
 │  │  ├─ layout.tsx
 │  │  └─ page.tsx
 │  ├─ components/             # UI/지도/날씨/추천 컴포넌트 (.tsx)
-│  │  └─ ui/                  # 차트, 모달, 공통 UI
+│  │  └─ ui/                  # 셀렉트, 모달, 공통 UI
 │  ├─ context/                # SWRConfig
 │  ├─ hooks/                  # useWeather
 │  ├─ service/                # 외부/로컬 데이터 접근 로직 (.ts)
 │  ├─ stores/                 # Zustand 전역 상태(도메인 슬라이스)
-│  ├─ types/                  # 외부 API 타입 정의
-│  ├─ utils/                  # 공통 유틸
-│  └─ proxy.js                # /api CORS 정책
+│  ├─ types/                  # 외부 API · 장소 · 날씨 타입
+│  ├─ utils/                  # 장소 변환(place.ts), 위치 해석(geo.ts), 공통 유틸
+│  └─ proxy.ts                # /api CORS 정책
 └─ public/
 ```
 
@@ -192,6 +192,10 @@ portfolio-next/
   `components`는 표현/인터랙션에 집중, `hooks/useWeather`와 `service/*`가 데이터 가공/흐름 제어를 담당.
 - **BFF 패턴으로 외부 API 추상화**  
   클라이언트는 `/api/*`만 호출하고, 외부 API 세부사항/키/응답 가공은 서버 라우트에서 처리.
+- **장소 타입 하나로 통일**  
+  서울시 원본 세 종류는 필드 이름도 좌표 형식도 다릅니다(문화공간은 `X_COORD` 가 위도인 문자열, 두드림길은 숫자). `utils/place.ts` 가 이를 `Place` 하나로 바꾸고 화면은 `Place` 만 봅니다.
+- **타입 검사를 끄지 않음**  
+  `@ts-nocheck` · `@ts-ignore` · `any` 는 ESLint 오류라 CI 를 통과하지 못합니다.
 - **상태 단일화**  
   `LocationStore`에서 위치, 마커, 날씨, 추천 데이터까지 연결해 지도 중심 UX의 상태 일관성을 유지.
 - **정적 데이터 로딩 최적화**  
@@ -346,7 +350,7 @@ Turbopack 개발 서버의 Route Handler 컴파일 이슈(`ComponentMod.handler 
 - 파생 데이터(`filteredData`, `baseGenderData`)를 `useMemo`로 안정화
 - `setGenderData`는 안정화된 값이 실제로 바뀔 때만 호출하도록 조건화
 
-> 통계 페이지 자체는 데모성 데이터(허위정보 소지)라 판단해 라우트를 홈으로 `redirect` 처리했고, 위 수정은 차트 컴포넌트 회귀 방지를 위해 유지합니다.
+> 통계 페이지 자체는 데모성 데이터(허위정보 소지)라 판단해 라우트를 홈으로 `redirect` 처리했고, 차트 컴포넌트는 2026-12 에 코드에서도 지웠습니다(쓰지 않는 코드가 타입 오류 92건을 안고 있었습니다).
 
 ### 5-7) 모바일 반응형 레이아웃(스크롤/메뉴/푸터)
 

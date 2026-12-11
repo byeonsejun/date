@@ -1,15 +1,15 @@
-// @ts-nocheck
 'use client';
 
 import useLocationStore from '@/stores/useLocationStore';
 import useMapStore from '@/stores/useMapStore';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getFilterInfoData } from './SelectShowMapType';
 import { FaMapLocationDot } from 'react-icons/fa6';
 import { findStorageItem } from '@/utils/util';
 import { useShallow } from 'zustand/react/shallow';
+import type { Place } from '@/types/place';
 import { getCategoryLabel, getPoiDisplayTitle } from '@/utils/label';
+import { pickRandomPlaces } from '@/utils/place';
 
 // 값(로직 비교·필터 키)은 KO 정본 유지, 표시만 t()로 변환 (RN PoiCard 패리티)
 const selectType = ['추천', '인기'];
@@ -27,8 +27,8 @@ export default function RecommendPlace() {
   );
   const onClickRecommendMaker = useMapStore((state) => state.onClickRecommendMaker);
   const [selectedType, setSelectedType] = useState('추천');
-  const [recommendContent, setRecommendContent] = useState(undefined);
-  const [popularContent, setPopularContent] = useState(undefined);
+  const [recommendContent, setRecommendContent] = useState<Place[] | undefined>(undefined);
+  const [popularContent, setPopularContent] = useState<Place[] | undefined>(undefined);
 
   useEffect(() => {
     if (
@@ -38,25 +38,11 @@ export default function RecommendPlace() {
       (findStorageItem('locationAgree') && !myGeoInfo)
     )
       return;
-    if (location === '현재 위치' && !myGeoInfo?.gu) return;
-    const mylocation = location === '현재 위치' ? myGeoInfo.gu.long_name : location;
-    const type = '랜덤';
-    const recommendItem = getFilterInfoData(
-      type,
-      mylocation,
-      culturalSpaceInfo,
-      parkInfo,
-      dodreamgilInfo
-    );
-    const popularItem = getFilterInfoData(
-      type,
-      mylocation,
-      culturalSpaceInfo,
-      parkInfo,
-      dodreamgilInfo
-    );
-    setRecommendContent(recommendItem);
-    setPopularContent(popularItem);
+    const district = location === '현재 위치' ? myGeoInfo?.gu.long_name : location;
+    if (!district) return;
+    const sources = { culturalSpaceInfo, parkInfo, dodreamgilInfo };
+    setRecommendContent(pickRandomPlaces(district, sources));
+    setPopularContent(pickRandomPlaces(district, sources));
   }, [location, culturalSpaceInfo, dodreamgilInfo, parkInfo, myGeoInfo]);
 
   return (
@@ -85,37 +71,36 @@ export default function RecommendPlace() {
       </p>
       <div>
         <ul className="flex flex-col gap-2">
-          {(selectedType === '추천' ? recommendContent : popularContent) &&
-            (selectedType === '추천' ? recommendContent : popularContent).map((item) => {
-              return (
-                <li
-                  key={`type-key-${item.type}`}
-                  className="w-full h-20 flex border border-[#ededed] rounded-lg overflow-hidden"
-                >
-                  <div id={`type_${item.type}`} className="w-2 min-w-2 h-full" />
-                  <div className="flex flex-col p-2 overflow-y-auto w-full scroll_min">
-                    <p className="text-base flex justify-between">
-                      <span>{getPoiDisplayTitle(item, i18n.language)}</span>
-                      <button
-                        type="button"
-                        className="text-black cursor-pointer"
-                        onClick={() => onClickRecommendMaker(item.lat, item.type)}
-                        aria-label={t('poi.viewOnMapLabel', {
-                          title: getPoiDisplayTitle(item, i18n.language),
-                        })}
-                      >
-                        <FaMapLocationDot />
-                      </button>
-                    </p>
-                    <p className="text-xs">
-                      {getCategoryLabel(item.type, i18n.language)} /{' '}
-                      {item.type === '두드림길' ? ` ${item.detailCourse} ` : item.phone}
-                    </p>
-                    {item.type !== '두드림길' && <p className="text-xs">{item.address}</p>}
-                  </div>
-                </li>
-              );
-            })}
+          {(selectedType === '추천' ? recommendContent : popularContent)?.map((item) => {
+            return (
+              <li
+                key={`type-key-${item.type}`}
+                className="w-full h-20 flex border border-[#ededed] rounded-lg overflow-hidden"
+              >
+                <div id={`type_${item.type}`} className="w-2 min-w-2 h-full" />
+                <div className="flex flex-col p-2 overflow-y-auto w-full scroll_min">
+                  <p className="text-base flex justify-between">
+                    <span>{getPoiDisplayTitle(item, i18n.language)}</span>
+                    <button
+                      type="button"
+                      className="text-black cursor-pointer"
+                      onClick={() => onClickRecommendMaker(item.lat)}
+                      aria-label={t('poi.viewOnMapLabel', {
+                        title: getPoiDisplayTitle(item, i18n.language),
+                      })}
+                    >
+                      <FaMapLocationDot />
+                    </button>
+                  </p>
+                  <p className="text-xs">
+                    {getCategoryLabel(item.type, i18n.language)} /{' '}
+                    {item.type === '두드림길' ? ` ${item.detailCourse} ` : item.phone}
+                  </p>
+                  {item.type !== '두드림길' && <p className="text-xs">{item.address}</p>}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>

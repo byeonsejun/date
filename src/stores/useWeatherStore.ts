@@ -1,18 +1,20 @@
-// @ts-nocheck
 import { create } from 'zustand';
+import type { WeatherBundle } from '@/types/weather';
 
-const useWeatherStore = create((set) => ({
-  myLocalWeather: {
-    today: undefined,
-    forecast: undefined,
-  },
-  setMyLocalWeather: (object) => set({ myLocalWeather: object }),
+type WeatherState = {
+  myLocalWeather: WeatherBundle;
+  setMyLocalWeather: (weather: WeatherBundle) => void;
+  showWeather: WeatherBundle;
+  setShowWeather: (weather: WeatherBundle) => void;
+};
 
-  showWeather: {
-    today: undefined,
-    forecast: undefined,
-  },
-  setShowWeather: (object) => set({ showWeather: object }),
+const EMPTY: WeatherBundle = { today: undefined, forecast: undefined };
+
+const useWeatherStore = create<WeatherState>()((set) => ({
+  myLocalWeather: EMPTY,
+  setMyLocalWeather: (weather) => set({ myLocalWeather: weather }),
+  showWeather: EMPTY,
+  setShowWeather: (weather) => set({ showWeather: weather }),
 }));
 
 export default useWeatherStore;

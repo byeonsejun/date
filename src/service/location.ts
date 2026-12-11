@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { readFile } from 'fs/promises';
 import path from 'path';
+import type { District, LocationInfo } from '@/types/place';
 
-let cachedLocationInfo = null;
-let locationInfoPromise = null;
+let cachedLocationInfo: LocationInfo | null = null;
+let locationInfoPromise: Promise<LocationInfo> | null = null;
 
-export async function getAllLocationInfo() {
+export async function getAllLocationInfo(): Promise<LocationInfo> {
   if (cachedLocationInfo) return cachedLocationInfo;
   if (locationInfoPromise) return locationInfoPromise;
 
@@ -23,14 +23,14 @@ export async function getAllLocationInfo() {
       culturalSpaceData.then(JSON.parse),
     ]);
 
-    cachedLocationInfo = {
+    const info: LocationInfo = {
       localInfoData,
       parkInfo: parkJson,
       dodreamgilInfo: dodreamgilJson,
       culturalSpaceInfo: culturalSpaceJson,
     };
-
-    return cachedLocationInfo;
+    cachedLocationInfo = info;
+    return info;
   })();
 
   try {
@@ -41,7 +41,7 @@ export async function getAllLocationInfo() {
 }
 
 // location(한국어)은 로직/필터 키로 유지. location_en은 표시 전용(getDistrictLabel).
-export const localInfoData = [
+export const localInfoData: District[] = [
   {
     location: '현재 위치',
     location_en: 'Current Location',

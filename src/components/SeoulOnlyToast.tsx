@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use client';
 
 import { useEffect, useRef, useCallback } from 'react';
@@ -12,7 +11,7 @@ export default function SeoulOnlyToast() {
   const { t } = useTranslation();
   const visible = useUiStore((s) => s.seoulOnlyToastVisible);
   const setSeoulOnlyToastVisible = useUiStore((s) => s.setSeoulOnlyToastVisible);
-  const timerRef = useRef(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const close = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import JsonLd from '@/components/JsonLd';
 import MainSection from '@/components/MainSection';
 import { buildWebApplicationJsonLd } from '@/utils/seo';

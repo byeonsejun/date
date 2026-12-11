@@ -1,8 +1,9 @@
-// @ts-nocheck
-import reactDom from 'react-dom';
+import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
-export default function ModalPortal({ children }) {
+export default function ModalPortal({ children }: { children: ReactNode }) {
   const node = document.getElementById('portal');
+  if (!node) return null;
 
-  return reactDom.createPortal(children, node);
+  return createPortal(children, node);
 }

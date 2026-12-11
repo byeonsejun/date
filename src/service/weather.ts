@@ -1,10 +1,15 @@
-// @ts-nocheck
 import i18n from '@/i18n/config';
+import type {
+  GoogleGeocodeResponse,
+  WeatherCurrentResponse,
+  WeatherForecastResponse,
+} from '@/types/external-api';
+import type { ForecastItem } from '@/types/weather';
+import { parseGeoInfo, type GeoInfo } from '@/utils/geo';
 import { createStorageItem, removeStorageItem } from '@/utils/util';
-import { fromUnixTime } from 'date-fns';
-import format from 'date-fns/format';
+import { format, fromUnixTime } from 'date-fns';
 
-async function fetchJsonOrThrow(url) {
+async function fetchJsonOrThrow<T>(url: string): Promise<T> {
   const res = await fetch(url);
   const contentType = res.headers.get('content-type') ?? '';
   const isJson = contentType.includes('application/json');
@@ -24,108 +29,80 @@ async function fetchJsonOrThrow(url) {
 }
 
 // 오늘의 날씨정보 받아오기 (lang: OpenWeather description 언어. 미전달 시 BFF가 ko 기본)
-export const getRealTimeWeather = async (lat, lon, lang) => {
+export const getRealTimeWeather = async (lat: number, lon: number, lang?: string) => {
   const type = 'weather';
   const langParam = lang ? `&lang=${lang}` : '';
-  const todayWeather = await fetchJsonOrThrow(
+  const todayWeather = await fetchJsonOrThrow<WeatherCurrentResponse>(
     `/api/weather?type=${type}&lat=${lat}&lon=${lon}${langParam}`
   );
   return todayWeather;
 };
 
 // 미래의 날씨정보 받아오기
-export const getForecastWeather = async (lat, lon, lang) => {
-  const type = 'forecast';
+export const getForecastWeather = async (
+  lat: number,
+  lon: number,
+  lang?: string
+): Promise<ForecastItem[]> => {
   const langParam = lang ? `&lang=${lang}` : '';
-  const getInfo = await fetchJsonOrThrow(
-    `/api/weather?type=${type}&lat=${lat}&lon=${lon}${langParam}`
-  ).then((data) => {
-    data.list.map((item) => {
-      const realTime = new Date();
-      const itemDate = fromUnixTime(item.dt);
-      const finishItemDate = fromUnixTime(item.dt);
-      const formattedDate = format(itemDate, 'ha');
-      finishItemDate.setHours(23, 59, 59);
-      const diffInTime = finishItemDate.getTime() - realTime.getTime();
-      const diffInDays = Math.floor(diffInTime / (1000 * 60 * 60 * 24));
-
-      item.date = itemDate;
-      item.time = formattedDate;
-      item.day_value = diffInDays;
-      return item;
-    });
-    return data.list;
+  const { list } = await fetchJsonOrThrow<WeatherForecastResponse>(
+    `/api/weather?type=forecast&lat=${lat}&lon=${lon}${langParam}`
+  );
+  const now = Date.now();
+  return list.map((item) => {
+    const date = fromUnixTime(item.dt);
+    const endOfItemDay = fromUnixTime(item.dt);
+    endOfItemDay.setHours(23, 59, 59);
+    return {
+      ...item,
+      date,
+      time: format(date, 'ha'),
+      day_value: Math.floor((endOfItemDay.getTime() - now) / (1000 * 60 * 60 * 24)),
+    };
   });
-  return getInfo;
 };
 
 const DEFAULT_DISTRICT = '중구';
 
-export const getUserGeoInfo = async (
-  getRealTimeLocation,
-  setMyGeoInfo,
-  getSelectLocation,
-  setLocation,
-  onSeoulOnlyNotice
+export const getUserGeoInfo = (
+  getRealTimeLocation: (coords: GeolocationCoordinates) => void,
+  setMyGeoInfo: (info: GeoInfo) => void,
+  getSelectLocation: (district: string) => void,
+  setLocation: (district: string) => void,
+  onSeoulOnlyNotice?: () => void
 ) => {
   removeStorageItem('outside');
-  const options = { enableHighAccuracy: true, maximumAge: 0 };
   navigator.geolocation.getCurrentPosition(
-    async (position) => {
-      let result = {};
-      await fetch(`/api/location?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
-        .then((res) => res.json())
-        .then((data) => {
-          const areaFlag = data.plus_code.compound_code.split(' ')[2];
-          // const areaFlag = '경기도';
-          if (areaFlag !== '서울특별시') {
-            onSeoulOnlyNotice?.();
-            setLocation(DEFAULT_DISTRICT);
-            getSelectLocation(DEFAULT_DISTRICT);
-            removeStorageItem('locationAgree');
-            createStorageItem('outside', 'true');
-            return;
-          }
+    async ({ coords }) => {
+      try {
+        const res = await fetch(`/api/location?lat=${coords.latitude}&lon=${coords.longitude}`);
+        const data: GoogleGeocodeResponse = await res.json();
+        if (data.plus_code.compound_code.split(' ')[2] !== '서울특별시') {
+          onSeoulOnlyNotice?.();
+          setLocation(DEFAULT_DISTRICT);
+          getSelectLocation(DEFAULT_DISTRICT);
+          removeStorageItem('locationAgree');
+          createStorageItem('outside', 'true');
+          return;
+        }
 
-          getRealTimeLocation(position.coords);
-          const filteredAddresses = data.results.filter((address) => {
-            const sublocalityLevel2 = address.address_components.find((component) =>
-              component.types.includes('sublocality_level_2')
-            );
-            return sublocalityLevel2 !== undefined;
-          });
-
-          filteredAddresses.map((address, idx) => {
-            if (idx === filteredAddresses.length - 1) {
-              const [gu] = address.address_components.filter((item) =>
-                item.types.find((lo) => lo.includes('sublocality_level_1'))
-              );
-              const [dong] = address.address_components.filter((item) =>
-                item.types.find((lo) => lo.includes('sublocality_level_2'))
-              );
-              result = {
-                point: address.geometry.location,
-                address: address,
-                gu,
-                dong,
-              };
-            }
-          });
-          setMyGeoInfo(result);
-          createStorageItem('locationAgree', 'true');
-        })
-        .catch((err) => {
-          const t = i18n.getFixedT(i18n.language);
-          alert(t('location.dataRequestError'));
-          throw new Error(err);
-        });
+        const geoInfo = parseGeoInfo(data.results);
+        // 예전에는 빈 객체를 저장해서, 좌표를 읽는 지도가 그대로 멈췄다.
+        if (!geoInfo) throw new Error('현재 위치의 구를 알 수 없습니다.');
+        getRealTimeLocation(coords);
+        setMyGeoInfo(geoInfo);
+        createStorageItem('locationAgree', 'true');
+      } catch (error) {
+        console.error('[getUserGeoInfo] failed to resolve current location:', error);
+        alert(i18n.getFixedT(i18n.language)('location.dataRequestError'));
+      }
     },
-    (error) => {
-      // 오류 코드: error.code 1 (권한 거부), 2 (위치 정보 사용 불가능), 3 (타임아웃)
+    () => {
+      // 권한 거부(1) · 위치를 알 수 없음(2) · 시간 초과(3)
       setLocation(DEFAULT_DISTRICT);
       getSelectLocation(DEFAULT_DISTRICT);
       removeStorageItem('locationAgree');
     },
-    options
+    { enableHighAccuracy: true, maximumAge: 0 }
   );
 };
