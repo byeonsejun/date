@@ -340,8 +340,8 @@ Turbopack 개발 서버의 Route Handler 컴파일 이슈(`ComponentMod.handler 
 **Solution/Action**
 
 - `dev` 스크립트를 `next dev --webpack`로 고정해 컴파일 이슈 회피
-- `fetchJsonOrThrow`로 `res.ok`/`content-type`을 검증해 비-JSON 응답을 안전하게 에러로 변환
-- `useWeather`의 호출부를 `try/catch/finally`로 감싸 로딩 상태 누수 방지
+- `fetchJson`(`utils/fetchJson.ts`)이 성공이 아닌 응답을 데이터로 쓰지 않고 에러로 바꿈
+- 로딩과 실패 상태는 SWR 이 관리해, 실패하면 날씨 칸에 안내와 다시 시도 버튼이 나옴
 
 ### 5-6) 통계 차트 "Maximum update depth exceeded" 무한 렌더 루프
 
