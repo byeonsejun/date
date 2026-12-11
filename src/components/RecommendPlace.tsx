@@ -1,49 +1,29 @@
 'use client';
 
-import useLocationStore from '@/stores/useLocationStore';
+import usePlaces from '@/hooks/usePlaces';
 import useMapStore from '@/stores/useMapStore';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaMapLocationDot } from 'react-icons/fa6';
-import { findStorageItem } from '@/utils/util';
-import { useShallow } from 'zustand/react/shallow';
 import type { Place } from '@/types/place';
 import { getCategoryLabel, getPoiDisplayTitle } from '@/utils/label';
-import { pickRandomPlaces } from '@/utils/place';
+import { pickRandomPlaces } from '@/utils/spot';
 
 // 값(로직 비교·필터 키)은 KO 정본 유지, 표시만 t()로 변환 (RN PoiCard 패리티)
 const selectType = ['추천', '인기'];
 
 export default function RecommendPlace() {
   const { t, i18n } = useTranslation();
-  const { location, culturalSpaceInfo, dodreamgilInfo, parkInfo, myGeoInfo } = useLocationStore(
-    useShallow((state) => ({
-      location: state.location,
-      culturalSpaceInfo: state.culturalSpaceInfo,
-      dodreamgilInfo: state.dodreamgilInfo,
-      parkInfo: state.parkInfo,
-      myGeoInfo: state.myGeoInfo,
-    }))
-  );
+  const { places, failed, isLoading, retry } = usePlaces();
   const onClickRecommendMaker = useMapStore((state) => state.onClickRecommendMaker);
   const [selectedType, setSelectedType] = useState('추천');
   const [recommendContent, setRecommendContent] = useState<Place[] | undefined>(undefined);
   const [popularContent, setPopularContent] = useState<Place[] | undefined>(undefined);
 
   useEffect(() => {
-    if (
-      culturalSpaceInfo.length === 0 ||
-      dodreamgilInfo.length === 0 ||
-      parkInfo.length === 0 ||
-      (findStorageItem('locationAgree') && !myGeoInfo)
-    )
-      return;
-    const district = location === '현재 위치' ? myGeoInfo?.gu.long_name : location;
-    if (!district) return;
-    const sources = { culturalSpaceInfo, parkInfo, dodreamgilInfo };
-    setRecommendContent(pickRandomPlaces(district, sources));
-    setPopularContent(pickRandomPlaces(district, sources));
-  }, [location, culturalSpaceInfo, dodreamgilInfo, parkInfo, myGeoInfo]);
+    setRecommendContent(pickRandomPlaces(places));
+    setPopularContent(pickRandomPlaces(places));
+  }, [places]);
 
   return (
     <div className="border border-[#ededed] w-full min-h-[200px] rounded-lg p-2 flex flex-col gap-2">
@@ -70,11 +50,24 @@ export default function RecommendPlace() {
         {selectedType === '추천' ? t('recommend.recommendDesc') : t('recommend.popularDesc')}
       </p>
       <div>
+        {isLoading && <p className="text-xs">{t('recommend.loadingPlaces')}</p>}
+        {failed && (
+          <div role="alert" className="flex items-center justify-between gap-2 text-xs">
+            <p>{t('recommend.placesError')}</p>
+            <button
+              type="button"
+              className="shrink-0 border border-[#ededed] rounded-lg px-2 py-1 hover:bg-slate-100"
+              onClick={retry}
+            >
+              {t('common.retry')}
+            </button>
+          </div>
+        )}
         <ul className="flex flex-col gap-2">
           {(selectedType === '추천' ? recommendContent : popularContent)?.map((item) => {
             return (
               <li
-                key={`type-key-${item.type}`}
+                key={item.id}
                 className="w-full h-20 flex border border-[#ededed] rounded-lg overflow-hidden"
               >
                 <div id={`type_${item.type}`} className="w-2 min-w-2 h-full" />
@@ -84,7 +77,7 @@ export default function RecommendPlace() {
                     <button
                       type="button"
                       className="text-black cursor-pointer"
-                      onClick={() => onClickRecommendMaker(item.lat)}
+                      onClick={() => onClickRecommendMaker(item.id)}
                       aria-label={t('poi.viewOnMapLabel', {
                         title: getPoiDisplayTitle(item, i18n.language),
                       })}

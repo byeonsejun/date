@@ -9,9 +9,12 @@ import type {
   TrailPlace,
   TrailRecord,
 } from '@/types/place';
-import { getRandomIndexItem } from '@/utils/util';
+import { isInSeoulBounds } from '@/server/upstream-guard';
 
-const toCulturePlace = (record: CulturalSpaceRecord): FacilityPlace => ({
+/** id 는 변환이 끝난 뒤 withId 가 붙인다 */
+type WithoutId<T> = Omit<T, 'id'>;
+
+const toCulturePlace = (record: CulturalSpaceRecord): WithoutId<FacilityPlace> => ({
   type: '문화공간',
   lat: Number(record.X_COORD),
   lng: Number(record.Y_COORD),
@@ -27,7 +30,7 @@ const toCulturePlace = (record: CulturalSpaceRecord): FacilityPlace => ({
   address: record.address,
 });
 
-const toParkPlace = (record: ParkRecord): FacilityPlace => ({
+const toParkPlace = (record: ParkRecord): WithoutId<FacilityPlace> => ({
   type: '공원',
   lat: Number(record.latitude),
   lng: Number(record.longitude),
@@ -44,7 +47,7 @@ const toParkPlace = (record: ParkRecord): FacilityPlace => ({
   inCharge: record.p_name,
 });
 
-const toTrailPlace = (record: TrailRecord): TrailPlace => ({
+const toTrailPlace = (record: TrailRecord): WithoutId<TrailPlace> => ({
   type: '두드림길',
   lat: Number(record.latitude),
   lng: Number(record.longitude),
@@ -61,7 +64,16 @@ const toTrailPlace = (record: TrailRecord): TrailPlace => ({
   level: record.COURSE_LEVEL,
 });
 
-const hasCoordinates = (place: Place) => Number.isFinite(place.lat) && Number.isFinite(place.lng);
+const withId = <T extends WithoutId<Place>>(place: T) => ({
+  ...place,
+  id: `${place.type}:${place.title}@${place.lat.toFixed(6)},${place.lng.toFixed(6)}`,
+});
+
+/** 같은 장소가 여러 번 있으면 먼저 나온 것을 남긴다 */
+function uniqueById(places: Place[]): Place[] {
+  const seen = new Set<string>();
+  return places.filter(({ id }) => !seen.has(id) && seen.add(id));
+}
 
 const recordsOf = <T>(groups: DistrictGroup<T>[], district: string): T[] =>
   groups.find((group) => group.location === district)?.data ?? [];
@@ -69,24 +81,19 @@ const recordsOf = <T>(groups: DistrictGroup<T>[], district: string): T[] =>
 /**
  * 두드림길 그룹의 `location`은 "종로구" 하나이거나 "강북구,도봉구,종로구"처럼 여러 구다.
  * 첫 번째로 맞는 그룹만 쓰면 뒤에 있는 단일 구 전용 그룹이 통째로 빠진다
- * (예전에 종로구가 117건 중 6건만 나왔다). 그래서 맞는 그룹을 모두 모으고,
- * 여러 그룹에 겹쳐 들어 있는 지점은 이름 + 좌표로 한 번만 남긴다.
+ * (예전에 종로구가 117건 중 6건만 나왔다). 그래서 맞는 그룹을 모두 모은다.
+ * 여러 그룹에 겹쳐 들어 있는 지점은 id 가 같아 uniqueById 가 하나만 남긴다.
  * (RN 저장소 portfolio-rn cb541ad 와 같은 규칙)
  */
-function trailPlaces(groups: DistrictGroup<TrailRecord>[], district: string): TrailPlace[] {
-  const seen = new Set<string>();
-  return groups
+const trailRecordsOf = (groups: DistrictGroup<TrailRecord>[], district: string): TrailRecord[] =>
+  groups
     .filter((group) => group.location.split(',').some((name) => name.trim() === district))
-    .flatMap((group) => group.data.map(toTrailPlace))
-    .filter((place) => {
-      const key = `${place.title}@${place.lat.toFixed(6)},${place.lng.toFixed(6)}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-}
+    .flatMap((group) => group.data);
 
-/** 한 구의 장소 목록. 구 이름은 한국어 원문이고, 데이터에 없는 구면 빈 목록이다. */
+/**
+ * 한 구의 장소 목록. 구 이름은 한국어 원문이고, 데이터에 없는 구면 빈 목록이다.
+ * 좌표를 읽을 수 없거나 서울 밖인 장소(원본 오류)는 뺀다.
+ */
 export function getPlaces(
   category: PlaceCategory,
   district: string,
@@ -94,19 +101,15 @@ export function getPlaces(
 ): Place[] {
   const includes = (type: Place['type']) => category === '전체' || category === type;
   const places: Place[] = [
-    ...(includes('문화공간')
-      ? recordsOf(sources.culturalSpaceInfo, district).map(toCulturePlace)
-      : []),
-    ...(includes('공원') ? recordsOf(sources.parkInfo, district).map(toParkPlace) : []),
-    ...(includes('두드림길') ? trailPlaces(sources.dodreamgilInfo, district) : []),
+    ...(includes('문화공간') ? recordsOf(sources.culturalSpaceInfo, district) : []).map((record) =>
+      withId(toCulturePlace(record))
+    ),
+    ...(includes('공원') ? recordsOf(sources.parkInfo, district) : []).map((record) =>
+      withId(toParkPlace(record))
+    ),
+    ...(includes('두드림길') ? trailRecordsOf(sources.dodreamgilInfo, district) : []).map(
+      (record) => withId(toTrailPlace(record))
+    ),
   ];
-  return places.filter(hasCoordinates);
-}
-
-/** 종류마다 하나씩 무작위로 고른다. 그 구에 없는 종류는 건너뛴다. */
-export function pickRandomPlaces(district: string, sources: PlaceSources): Place[] {
-  return (['문화공간', '공원', '두드림길'] as const).flatMap((type) => {
-    const places = getPlaces(type, district, sources);
-    return places.length > 0 ? [getRandomIndexItem(places)] : [];
-  });
+  return uniqueById(places.filter((place) => isInSeoulBounds(place.lat, place.lng)));
 }

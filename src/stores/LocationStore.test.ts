@@ -12,11 +12,11 @@ describe('LocationStore actions', () => {
   });
 
   it('updates marker state by handleMarker action', () => {
-    useMapStore.getState().handleMarker('in', 37.5);
-    expect(useMapStore.getState().overMarker).toBe(37.5);
+    useMapStore.getState().handleMarker('in', 'a');
+    expect(useMapStore.getState().overMarker).toBe('a');
 
-    useMapStore.getState().handleMarker('click', 37.6);
-    expect(useMapStore.getState().selectedMarker).toBe(37.6);
+    useMapStore.getState().handleMarker('click', 'b');
+    expect(useMapStore.getState().selectedMarker).toBe('b');
 
     useMapStore.getState().handleMarker('out');
     expect(useMapStore.getState().overMarker).toBeNull();

@@ -1,7 +1,8 @@
 import { findStorageItem } from '@/utils/util';
+import { findDistrict } from '@/constants/districts';
 import useLocationStore from '@/stores/useLocationStore';
 import useRecommendStore from '@/stores/useRecommendStore';
-import useMapStore from '@/stores/useMapStore';
+import useMapStore, { restaurantMarkerId } from '@/stores/useMapStore';
 import type { NormalizedRestaurant } from '@/types/external-api';
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,11 +15,10 @@ import { useShallow } from 'zustand/react/shallow';
 export default function RecommendFood() {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
-  const { location, myGeoInfo, allDistrictInfo } = useLocationStore(
+  const { location, myGeoInfo } = useLocationStore(
     useShallow((state) => ({
       location: state.location,
       myGeoInfo: state.myGeoInfo,
-      allDistrictInfo: state.allDistrictInfo,
     }))
   );
   const { recommendData, setRecommendData, expansion, setExpansion } = useRecommendStore(
@@ -54,7 +54,6 @@ export default function RecommendFood() {
   useEffect(() => {
     if (findStorageItem('locationAgree') && !myGeoInfo) return;
     if (location === '현재 위치' && !myGeoInfo) return;
-    if (!myGeoInfo && allDistrictInfo.length === 0) return;
     if (findStorageItem('locationAgree') && !recommendInitSkippedRef.current) {
       recommendInitSkippedRef.current = true;
       return;
@@ -66,19 +65,11 @@ export default function RecommendFood() {
     const center =
       location === '현재 위치'
         ? myGeoInfo && { lat: myGeoInfo.point.lat, lon: myGeoInfo.point.lng }
-        : allDistrictInfo.find((district) => district.location === location);
+        : findDistrict(location);
     if (!center) return;
     getRecommendRestaurants(center);
     setCurrentLocationFlag(requestKey);
-  }, [
-    myGeoInfo,
-    location,
-    allDistrictInfo,
-    expansion,
-    currentLocationFlag,
-    getRecommendRestaurants,
-    language,
-  ]);
+  }, [myGeoInfo, location, expansion, currentLocationFlag, getRecommendRestaurants, language]);
 
   return (
     <div
@@ -146,7 +137,7 @@ export default function RecommendFood() {
                           sizes="84px"
                           fill
                           className="absolute object-cover cursor-pointer"
-                          onClick={() => handleMarker('click', item.lat)}
+                          onClick={() => handleMarker('click', restaurantMarkerId(item.placeId))}
                         />
                       </div>
                     </li>

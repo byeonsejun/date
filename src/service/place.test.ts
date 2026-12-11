@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlaceSources } from '@/types/place';
-import { getPlaces, pickRandomPlaces } from './place';
+import { getPlaces } from './place';
 
 const trail = (name: string, latitude: number, longitude: number) => ({
   latitude,
@@ -92,21 +92,39 @@ describe('getPlaces', () => {
     expect(getPlaces('문화공간', '중구', broken)).toEqual([]);
   });
 
+  it('서울 밖 좌표는 뺀다', () => {
+    const outside: PlaceSources = {
+      ...sources,
+      dodreamgilInfo: [{ location: '노원구', data: [trail('영휘원', 35.299, 129.797)] }],
+    };
+    expect(getPlaces('두드림길', '노원구', outside)).toEqual([]);
+  });
+
+  it('위도가 같아도 장소마다 다른 id 를 준다', () => {
+    const same: PlaceSources = {
+      ...sources,
+      dodreamgilInfo: [
+        {
+          location: '중구',
+          data: [
+            trail('가', 37.55, 126.98),
+            trail('나', 37.55, 126.98),
+            trail('가', 37.55, 126.99),
+          ],
+        },
+      ],
+    };
+    const ids = getPlaces('두드림길', '중구', same).map((p) => p.id);
+    expect(new Set(ids).size).toBe(3);
+  });
+
+  it('문화공간에 두 번 들어 있는 같은 장소는 한 번만 준다', () => {
+    const record = sources.culturalSpaceInfo[0].data[0];
+    const twice = { ...sources, culturalSpaceInfo: [{ location: '중구', data: [record, record] }] };
+    expect(getPlaces('문화공간', '중구', twice)).toHaveLength(1);
+  });
+
   it('데이터에 없는 구면 빈 목록이다', () => {
     expect(getPlaces('전체', '하남시', sources)).toEqual([]);
-  });
-});
-
-describe('pickRandomPlaces', () => {
-  it('종류마다 하나씩 고른다', () => {
-    expect(pickRandomPlaces('중구', sources).map((p) => p.type)).toEqual([
-      '문화공간',
-      '공원',
-      '두드림길',
-    ]);
-  });
-
-  it('그 구에 없는 종류는 건너뛴다', () => {
-    expect(pickRandomPlaces('중랑구', sources).map((p) => p.title)).toEqual(['용마산']);
   });
 });

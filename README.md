@@ -170,18 +170,20 @@ portfolio-next/
 ├─ data/                      # 공원/문화공간/두드림길 원천 데이터(JSON)
 ├─ src/
 │  ├─ app/
-│  │  ├─ api/                 # weather/location/restaurants route handlers (.ts)
+│  │  ├─ api/                 # weather/location/restaurants/places route handlers (.ts)
 │  │  ├─ statistics/          # 통계 라우트(현재 홈으로 redirect)
 │  │  ├─ layout.tsx
 │  │  └─ page.tsx
 │  ├─ components/             # UI/지도/날씨/추천 컴포넌트 (.tsx)
+│  │  ├─ map/                 # 지도 · 마커 · 상세 팝업 · 카메라 이동
 │  │  └─ ui/                  # 셀렉트, 모달, 공통 UI
+│  ├─ constants/              # 자치구 목록
 │  ├─ context/                # SWRConfig
-│  ├─ hooks/                  # useWeather
-│  ├─ service/                # 외부/로컬 데이터 접근 로직 (.ts)
+│  ├─ hooks/                  # useWeather, usePlaces
+│  ├─ service/                # 외부/로컬 데이터 접근, 장소 변환(place.ts)
 │  ├─ stores/                 # Zustand 전역 상태(도메인 슬라이스)
 │  ├─ types/                  # 외부 API · 장소 · 날씨 타입
-│  ├─ utils/                  # 장소 변환(place.ts), 위치 해석(geo.ts), 공통 유틸
+│  ├─ utils/                  # 마커 묶기(spot.ts), 위치 해석(geo.ts), 공통 유틸
 │  └─ proxy.ts                # /api CORS 정책
 └─ public/
 ```
@@ -193,20 +195,22 @@ portfolio-next/
 - **BFF 패턴으로 외부 API 추상화**  
   클라이언트는 `/api/*`만 호출하고, 외부 API 세부사항/키/응답 가공은 서버 라우트에서 처리.
 - **장소 타입 하나로 통일**  
-  서울시 원본 세 종류는 필드 이름도 좌표 형식도 다릅니다(문화공간은 `X_COORD` 가 위도인 문자열, 두드림길은 숫자). `utils/place.ts` 가 이를 `Place` 하나로 바꾸고 화면은 `Place` 만 봅니다.
+  서울시 원본 세 종류는 필드 이름도 좌표 형식도 다릅니다(문화공간은 `X_COORD` 가 위도인 문자열, 두드림길은 숫자). `service/place.ts` 가 이를 `Place` 하나로 바꾸고 화면은 `Place` 만 봅니다.
 - **타입 검사를 끄지 않음**  
   `@ts-nocheck` · `@ts-ignore` · `any` 는 ESLint 오류라 CI 를 통과하지 못합니다.
 - **상태 단일화**  
   `LocationStore`에서 위치, 마커, 날씨, 추천 데이터까지 연결해 지도 중심 UX의 상태 일관성을 유지.
-- **정적 데이터 로딩 최적화**  
-  `park/culturalSpace/dodreamgil` 원천 JSON 총량이 약 **4MB** 수준이라, `getAllLocationInfo`에 모듈 메모이제이션을 적용해 서버 인스턴스 내 중복 파일 I/O/파싱 비용을 줄임.
+- **고른 구의 장소만 전송**  
+  원본 JSON 은 약 **4MB** 인데 화면은 한 번에 구 하나만 보여 줍니다. 25개 구를 빌드할 때 `/api/places/[district]` 정적 응답으로 나눠 두고, 고른 구만 받습니다. 첫 HTML 이 **4.6MB → 26KB** 로 줄었습니다([ADR 0008](docs/adr/0008-places-per-district.md)).
+- **좌표가 같은 장소도 모두 열림**  
+  예술의전당처럼 한 좌표에 여러 장소가 있으면 마커 하나로 묶고, 누르면 고를 수 있는 목록을 보여 줍니다. 예전에는 마커를 위도로 구분해 58곳을 열 수 없었습니다.
 
 ### 데이터 흐름 (핵심)
 
 `사용자 입력(위치/구 선택)`  
 → `Zustand 상태 변경`  
 → `hook/service에서 API 호출`  
-→ `showWeather/showPoint/recommendData 업데이트`  
+→ `showWeather/places/recommendData 업데이트`  
 → `지도/사이드패널 동기 렌더`
 
 ---
@@ -217,7 +221,7 @@ portfolio-next/
 
 ### 설계 요약
 
-- **지원 언어 단일 소스** — `src/i18n/config.ts`의 `LANGUAGES` 배열 한 곳에 언어를 추가하면 지원 목록·타입·언어 토글이 자동 반영됩니다. UI 문구는 `src/i18n/locales/{ko,en,ja,zh}.json`(언어당 75개 키).
+- **지원 언어 단일 소스** — `src/i18n/config.ts`의 `LANGUAGES` 배열 한 곳에 언어를 추가하면 지원 목록·타입·언어 토글이 자동 반영됩니다. UI 문구는 `src/i18n/locales/{ko,en,ja,zh}.json`(언어당 79개 키).
 - **값–라벨 분리(도메인 로직 무손상)** — POI·자치구 데이터는 **한국어를 정본 값으로 저장**하고 `_en/_ja/_zh` 필드를 병기합니다. 필터·비교 같은 로직은 한국어 정본을 그대로 사용하고, 표시 시점에만 `utils/label.ts`(`getPoiDisplayTitle`·`getDistrictLabel`·`getCategoryLabel`)가 현재 언어로 해석합니다(예: 일본어 = `titleJa ?? titleEn ?? 한국어`). 언어를 늘려도 지도·필터·상태 로직은 바뀌지 않습니다.
 - **BFF 언어 파라미터** — 클라이언트가 `/api/*`에 `lang`(ko/en/ja/zh)을 전달하면 서버가 외부 API 언어 코드로 매핑해 호출합니다.
   - 날씨(OpenWeather): `ko→kr`, `en→en`, `ja→ja`, **`zh→zh_cn`**(언더스코어 예외)
@@ -250,7 +254,7 @@ portfolio-next/
 **Solution/Action**
 
 - `onLoad`에서 초기 중심 적용을 즉시 실행
-- `allDistrictInfo`를 의존성에 포함해 데이터 로드 후 재적용 보장
+- `allDistrictInfo`를 의존성에 포함해 데이터 로드 후 재적용 보장 (지금은 구 목록이 상수라 기다릴 데이터가 없고, 이 로직은 `components/map/useMapCamera.ts` 에 있음)
 - 기본 center fallback으로 초기 공백 상태 방지
 
 ```jsx
@@ -393,6 +397,17 @@ Turbopack 개발 서버의 Route Handler 컴파일 이슈(`ComponentMod.handler 
 - Home (`/`)
   - Lighthouse: Performance **29** / Accessibility **96** / Best Practices **96** / SEO **100**
   - Core Web Vitals: FCP **4.9s**, LCP **6.6s**, TBT **3950ms**, CLS **0**
+- 장소 데이터를 구 단위로 나누기 전과 후 (2026-12-11, 로컬 프로덕션 빌드, Lighthouse 12 모바일 3회 중앙값)
+
+  | 항목              | 전       | 후       |
+  | ----------------- | -------- | -------- |
+  | 첫 HTML (압축 전) | 4.6MB    | 26KB     |
+  | 전체 전송량       | 3,008KiB | 1,639KiB |
+  | Performance       | 59       | 82       |
+  | FCP               | 6.2s     | 2.4s     |
+  | LCP               | 7.5s     | 4.1s     |
+  | TBT               | 170ms    | 120ms    |
+
 - Bundle 분석
   - `@next/bundle-analyzer` 도입, `npm run analyze`로 리포트 생성
   - 리포트 경로: `.next/analyze/client.html`, `.next/analyze/nodejs.html`, `.next/analyze/edge.html`
@@ -427,6 +442,7 @@ Turbopack 개발 서버의 Route Handler 컴파일 이슈(`ComponentMod.handler 
 - [ADR 0005: Client-Side i18n — Korean Default and Korean-Only Metadata](docs/adr/0005-client-side-i18n-metadata-stays-korean.md)
 - [ADR 0006: Search Exposure With Korean-Only Metadata](docs/adr/0006-search-exposure-with-korean-metadata.md)
 - [ADR 0007: Guard Paid Upstream Calls in the BFF](docs/adr/0007-guard-paid-upstream-calls.md)
+- [ADR 0008: 장소 데이터를 구 단위로 나눠 보낸다](docs/adr/0008-places-per-district.md)
 
 ---
 

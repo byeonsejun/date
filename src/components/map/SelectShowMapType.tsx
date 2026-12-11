@@ -1,12 +1,7 @@
-import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useShallow } from 'zustand/react/shallow';
-import useLocationStore from '@/stores/useLocationStore';
 import useMapStore from '@/stores/useMapStore';
 import type { PlaceCategory } from '@/types/place';
 import { getCategoryLabel } from '@/utils/label';
-import { getPlaces } from '@/utils/place';
-import { findStorageItem } from '@/utils/util';
 
 const CATEGORIES: { name: PlaceCategory; className: string }[] = [
   { name: '전체', className: 'select_color_all' },
@@ -18,39 +13,8 @@ const CATEGORIES: { name: PlaceCategory; className: string }[] = [
 export default function SelectShowMapType() {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
-  const { location, myGeoInfo, parkInfo, dodreamgilInfo, culturalSpaceInfo } = useLocationStore(
-    useShallow((state) => ({
-      location: state.location,
-      myGeoInfo: state.myGeoInfo,
-      parkInfo: state.parkInfo,
-      dodreamgilInfo: state.dodreamgilInfo,
-      culturalSpaceInfo: state.culturalSpaceInfo,
-    }))
-  );
-  const { setShowPoint, selectedType, setSelectedType } = useMapStore(
-    useShallow((state) => ({
-      setShowPoint: state.setShowPoint,
-      selectedType: state.selectedType,
-      setSelectedType: state.setSelectedType,
-    }))
-  );
-
-  useEffect(() => {
-    if (findStorageItem('locationAgree') && !myGeoInfo) return;
-    const district = location === '현재 위치' ? myGeoInfo?.gu.long_name : location;
-    if (!district) return;
-    setShowPoint(
-      getPlaces(selectedType, district, { culturalSpaceInfo, parkInfo, dodreamgilInfo })
-    );
-  }, [
-    parkInfo,
-    dodreamgilInfo,
-    culturalSpaceInfo,
-    myGeoInfo,
-    location,
-    selectedType,
-    setShowPoint,
-  ]);
+  const selectedType = useMapStore((state) => state.selectedType);
+  const setSelectedType = useMapStore((state) => state.setSelectedType);
 
   return (
     <ul
