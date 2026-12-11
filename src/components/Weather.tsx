@@ -1,9 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { fromUnixTimeToG, getCurrentTime, getInteger } from '@/utils/util';
 import Image from 'next/image';
 import { format } from 'date-fns';
 import useWeather from '@/hooks/useWeather';
+import useLocationStore from '@/stores/useLocationStore';
+import RetryNotice from './ui/RetryNotice';
 import PuffLoader from 'react-spinners/PuffLoader';
 import { useTranslation } from 'react-i18next';
 import { findDistrict } from '@/constants/districts';
@@ -23,9 +26,11 @@ const translatorToKor = (description: string) => (description === '온흐림' ? 
 
 export default function Weather() {
   const { t, i18n } = useTranslation();
-  const { showWeather, selectWeather, setSelectWeather, location, loading } = useWeather();
-  const todayWeather = showWeather.today;
-  const forecastWeather = showWeather.forecast;
+  const location = useLocationStore((state) => state.location);
+  const { weather, failed, loading, retry } = useWeather();
+  const [selectWeather, setSelectWeather] = useState(0);
+  const todayWeather = weather?.today;
+  const forecastWeather = weather?.forecast;
 
   // 표시 시점에만 구 이름 변환 — location(로직용 KO 원본값)은 그대로 유지 (RN WeatherPanel 동일)
   const district = findDistrict(location);
@@ -55,6 +60,11 @@ export default function Weather() {
               transform: 'translate(-50%, -50%)',
             }}
           />
+        ) : failed ? (
+          <div className="flex flex-col gap-2 text-white">
+            <p className="text-2xl break-words">{locationLabel}</p>
+            <RetryNotice message={t('weather.loadError')} onRetry={retry} />
+          </div>
         ) : (
           <>
             <div className="flex justify-between mb-2">

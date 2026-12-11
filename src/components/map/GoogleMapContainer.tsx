@@ -10,27 +10,31 @@ import {
 } from '@react-google-maps/api';
 import { useTranslation } from 'react-i18next';
 import usePlaces from '@/hooks/usePlaces';
+import useRestaurants from '@/hooks/useRestaurants';
 import useLocationStore from '@/stores/useLocationStore';
 import useMapStore, { CURRENT_LOCATION_MARKER, restaurantMarkerId } from '@/stores/useMapStore';
-import useRecommendStore from '@/stores/useRecommendStore';
-import type { NormalizedRestaurant } from '@/types/external-api';
 import type { LatLng } from '@/types/place';
 import { getPoiDisplayTitle } from '@/utils/label';
 import { groupBySpot, type Spot } from '@/utils/spot';
 import { findStorageItem } from '@/utils/util';
-import RecommendFood from '../RecommendFood';
 import ModalPortal from '../ui/ModalPortal';
 import TextInfoModal from '../ui/TextInfoModal';
 import { CurrentLocationMarker, RestaurantMarkers, SpotMarkers } from './MapMarkers';
+import MapError from './MapError';
 import PlaceDetail from './PlaceDetail';
 import RestaurantDetail from './RestaurantDetail';
 import SelectShowMapType from './SelectShowMapType';
 import SpotPlaceList from './SpotPlaceList';
 import useMapCamera, { DEFAULT_CENTER } from './useMapCamera';
 
+declare global {
+  interface Window {
+    gm_authFailure?: () => void;
+  }
+}
+
 const LIBRARIES: Libraries = ['places'];
 const CLUSTER_OPTIONS = { minimumClusterSize: 3, gridSize: 56 };
-const NO_RESTAURANTS: NormalizedRestaurant[] = [];
 
 const mapOptionsBase = {
   disableDefaultUI: true,
@@ -54,6 +58,7 @@ export default function GoogleMapContainer() {
   const language = i18n.language;
   const [isDesktop, setIsDesktop] = useState(false);
   const [openGuide, setOpenGuide] = useState(true);
+  const [authFailed, setAuthFailed] = useState(false);
   const camera = useMapCamera(isDesktop);
 
   const { places } = usePlaces();
@@ -62,9 +67,7 @@ export default function GoogleMapContainer() {
   const overMarker = useMapStore((state) => state.overMarker);
   const selectedMarker = useMapStore((state) => state.selectedMarker);
   const setSelectedMarker = useMapStore((state) => state.setSelectedMarker);
-  const restaurants = useRecommendStore((state) =>
-    state.expansion && state.recommendData ? state.recommendData : NO_RESTAURANTS
-  );
+  const { restaurants } = useRestaurants();
 
   const spots = useMemo(
     () =>
@@ -82,7 +85,7 @@ export default function GoogleMapContainer() {
     [language, t]
   );
 
-  const { isLoaded } = useJsApiLoader({
+  const { isLoaded, loadError } = useJsApiLoader({
     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? '',
     libraries: LIBRARIES,
     version: 'quarterly',
@@ -118,6 +121,16 @@ export default function GoogleMapContainer() {
   useEffect(() => {
     if (!isDesktop || findStorageItem('googleMapTextModal')) setOpenGuide(false);
   }, [isDesktop]);
+
+  // 키 인증이 거절되면 구글이 이 전역 함수를 부른다. 그대로 두면 구를 바꿀 때 마커 묶기가 죽는다.
+  useEffect(() => {
+    window.gm_authFailure = () => setAuthFailed(true);
+    return () => {
+      delete window.gm_authFailure;
+    };
+  }, []);
+
+  if (loadError || authFailed) return <MapError />;
 
   if (!isLoaded) {
     return (
@@ -184,7 +197,6 @@ export default function GoogleMapContainer() {
   return (
     <div className="w-full h-full relative">
       <SelectShowMapType />
-      <RecommendFood />
       <GoogleMap
         heading={0}
         tilt={camera.tilt}

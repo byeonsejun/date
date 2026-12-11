@@ -1,9 +1,9 @@
 'use client';
 
 import BaseSelect from './ui/BaseSelect';
-import { CURRENT_LOCATION, DISTRICTS } from '@/constants/districts';
-import { findStorageItem } from '@/utils/util';
+import { DISTRICTS } from '@/constants/districts';
 import useLocationStore from '@/stores/useLocationStore';
+import useCurrentLocation from '@/hooks/useCurrentLocation';
 import { useTranslation } from 'react-i18next';
 import { getDistrictLabel } from '@/utils/label';
 
@@ -13,21 +13,7 @@ export default function SelectFilter() {
   const location = useLocationStore((state) => state.location);
   const setLocation = useLocationStore((state) => state.setLocation);
 
-  const handleSelect = (district: string) => {
-    // 위치 권한을 실제로 거부한 경우에만 안내 후 차단한다.
-    // outside(서울 밖) 사용자는 권한은 허용했으나 locationAgree를 얻지 못하므로,
-    // outside 플래그가 있으면 이 가드를 건너뛰어 항상 재측정 경로로 진입하게 한다.
-    // (서울 밖 안내는 측정 전 차단이 아니라 측정 후 토스트(weather.ts)로 처리한다.)
-    if (
-      district === CURRENT_LOCATION &&
-      !findStorageItem('locationAgree') &&
-      !findStorageItem('outside')
-    ) {
-      alert(t('location.blockedAlert'));
-      return;
-    }
-    setLocation(district);
-  };
+  useCurrentLocation();
 
   return (
     <div className="w-full flex flex-col gap-2 mb-4">
@@ -36,7 +22,7 @@ export default function SelectFilter() {
           <BaseSelect
             id="location-select"
             label={t('home.districtSelectLabel')}
-            onChange={handleSelect}
+            onChange={setLocation}
             selected={location}
           >
             {DISTRICTS.map((item) => (

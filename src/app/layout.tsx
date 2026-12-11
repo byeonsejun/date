@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import SWRConfigContext from '@/context/SWRConfigContext';
 import I18nProvider from '@/context/I18nProvider';
 import LocationConsentModal from '@/components/LocationConsentModal';
-import SeoulOnlyToast from '@/components/SeoulOnlyToast';
+import NoticeToast from '@/components/NoticeToast';
 import { buildRootMetadata, isPreviewDeployment } from '@/utils/seo';
 
 const juaFont = Jua({
@@ -60,7 +60,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Footer />
           <div id="portal" />
           <LocationConsentModal />
-          <SeoulOnlyToast />
+          <NoticeToast />
         </I18nProvider>
       </body>
     </html>

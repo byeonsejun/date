@@ -8,6 +8,6 @@ export type ForecastItem = WeatherForecastResponse['list'][number] & {
 };
 
 export type WeatherBundle = {
-  today: WeatherCurrentResponse | undefined;
-  forecast: ForecastItem[] | undefined;
+  today: WeatherCurrentResponse;
+  forecast: ForecastItem[];
 };

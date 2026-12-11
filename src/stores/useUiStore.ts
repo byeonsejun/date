@@ -1,15 +1,16 @@
 import { create } from 'zustand';
 
+/** 현재 위치를 쓰지 못한 이유. 안내 문구를 고르는 데 쓴다. */
+export type LocationFailure = 'denied' | 'outside' | 'unresolved';
+
 type UiState = {
-  seoulOnlyToastVisible: boolean;
-  setSeoulOnlyToastVisible: (visible: boolean) => void;
-  showSeoulOnlyToast: () => void;
+  notice: LocationFailure | null;
+  setNotice: (notice: LocationFailure | null) => void;
 };
 
 const useUiStore = create<UiState>()((set) => ({
-  seoulOnlyToastVisible: false,
-  setSeoulOnlyToastVisible: (visible) => set({ seoulOnlyToastVisible: visible }),
-  showSeoulOnlyToast: () => set({ seoulOnlyToastVisible: true }),
+  notice: null,
+  setNotice: (notice) => set({ notice }),
 }));
 
 export default useUiStore;

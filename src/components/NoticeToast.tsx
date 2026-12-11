@@ -2,32 +2,39 @@
 
 import { useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import useUiStore from '@/stores/useUiStore';
+import useUiStore, { type LocationFailure } from '@/stores/useUiStore';
 import CloseIcon from './ui/CloseIcon';
 
 const AUTO_DISMISS_MS = 5000;
 
-export default function SeoulOnlyToast() {
+const MESSAGE_KEY: Record<LocationFailure, string> = {
+  denied: 'location.blockedAlert',
+  outside: 'location.seoulOnlyToast',
+  unresolved: 'location.unresolvedToast',
+};
+
+/** 현재 위치를 쓰지 못한 이유를 잠깐 보여 준다. */
+export default function NoticeToast() {
   const { t } = useTranslation();
-  const visible = useUiStore((s) => s.seoulOnlyToastVisible);
-  const setSeoulOnlyToastVisible = useUiStore((s) => s.setSeoulOnlyToastVisible);
+  const notice = useUiStore((s) => s.notice);
+  const setNotice = useUiStore((s) => s.setNotice);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const close = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = null;
-    setSeoulOnlyToastVisible(false);
-  }, [setSeoulOnlyToastVisible]);
+    setNotice(null);
+  }, [setNotice]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!notice) return;
     timerRef.current = setTimeout(close, AUTO_DISMISS_MS);
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [visible, close]);
+  }, [notice, close]);
 
-  if (!visible) return null;
+  if (!notice) return null;
 
   return (
     <div
@@ -43,7 +50,7 @@ export default function SeoulOnlyToast() {
         if (!timerRef.current) timerRef.current = setTimeout(close, AUTO_DISMISS_MS);
       }}
     >
-      <p className="flex-1">{t('location.seoulOnlyToast')}</p>
+      <p className="flex-1">{t(MESSAGE_KEY[notice])}</p>
       <button
         type="button"
         onClick={close}
